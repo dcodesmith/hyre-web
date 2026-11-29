@@ -1,6 +1,5 @@
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
-import { ShieldCheckIcon } from "lucide-react";
 import { Form, Link, useNavigation } from "react-router";
 import { AuthCheckbox } from "~/auth/auth-form-primitives";
 import { FormError } from "~/components/forms/form-primitives";
@@ -8,14 +7,15 @@ import { SelfieField } from "~/components/forms/selfie-field";
 import { Button } from "~/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
+import { Separator } from "~/components/ui/separator";
 import {
   type ChauffeurOnboardingActionData,
   chauffeurConsentFormSchema,
   chauffeurDrivingFormSchema,
   chauffeurNinFormSchema,
-  chauffeurPhoneCodeFormSchema,
   chauffeurSelfieFormSchema,
 } from "./chauffeur-onboarding-form-schema";
+import { ChauffeurStepHeading } from "./chauffeur-phone-forms";
 
 export function ChauffeurConsentForm({
   actionData,
@@ -37,170 +37,77 @@ export function ChauffeurConsentForm({
   });
 
   return (
-    <Form method="post" {...getFormProps(form)} className="space-y-5">
+    <Form method="post" {...getFormProps(form)} className="flex flex-col gap-14">
       <input type="hidden" name="intent" value="accept-consent" />
-      <div className="space-y-4">
-        <label htmlFor={fields.termsAccepted.id} className="flex cursor-pointer items-start gap-3">
-          <AuthCheckbox
-            {...getInputProps(fields.termsAccepted, { type: "checkbox", value: "on" })}
-            className={fields.termsAccepted.errors ? "border-destructive" : undefined}
-          />
-          <span className="text-sm">
-            I agree to Tripdly&apos;s{" "}
-            <Link className="font-medium underline" to="/terms" target="_blank" rel="noreferrer">
-              Terms of Service
-            </Link>
-            .
-          </span>
-        </label>
-        <FieldError
-          id={fields.termsAccepted.errorId}
-          errors={fields.termsAccepted.errors?.map((message) => ({ message }))}
+      <div className="flex flex-col gap-5">
+        <Separator />
+        <ChauffeurStepHeading
+          title="Consent"
+          description="Review how Tripdly will verify your identity and driving credentials"
         />
-        <label
-          htmlFor={fields.privacyAccepted.id}
-          className="flex cursor-pointer items-start gap-3"
-        >
-          <AuthCheckbox
-            {...getInputProps(fields.privacyAccepted, { type: "checkbox", value: "on" })}
-            className={fields.privacyAccepted.errors ? "border-destructive" : undefined}
-          />
-          <span className="text-sm">
-            I agree to the{" "}
-            <Link className="font-medium underline" to="/privacy" target="_blank" rel="noreferrer">
-              Privacy Policy
-            </Link>{" "}
-            and consent to identity and driving checks.
-          </span>
-        </label>
-        <FieldError
-          id={fields.privacyAccepted.errorId}
-          errors={fields.privacyAccepted.errors?.map((message) => ({ message }))}
-        />
+        <div className="flex flex-col gap-5 pt-1">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={fields.termsAccepted.id}
+              className="flex cursor-pointer items-start gap-3"
+            >
+              <AuthCheckbox
+                {...getInputProps(fields.termsAccepted, { type: "checkbox", value: "on" })}
+                className={fields.termsAccepted.errors ? "border-destructive" : undefined}
+              />
+              <span className="text-sm font-medium leading-5 text-foreground">
+                I agree to Tripdly&apos;s{" "}
+                <Link className="underline" to="/terms" target="_blank" rel="noreferrer">
+                  Terms of Service
+                </Link>
+              </span>
+            </label>
+            <FieldError
+              id={fields.termsAccepted.errorId}
+              errors={fields.termsAccepted.errors?.map((message) => ({ message }))}
+              className="text-xs"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={fields.privacyAccepted.id}
+              className="flex cursor-pointer items-start gap-3"
+            >
+              <AuthCheckbox
+                {...getInputProps(fields.privacyAccepted, { type: "checkbox", value: "on" })}
+                className={fields.privacyAccepted.errors ? "border-destructive" : undefined}
+              />
+              <span className="text-sm font-medium leading-5 text-foreground">
+                I agree to the{" "}
+                <Link className="underline" to="/privacy" target="_blank" rel="noreferrer">
+                  Privacy Policy
+                </Link>{" "}
+                and consent to identity and driving checks
+              </span>
+            </label>
+            <FieldError
+              id={fields.privacyAccepted.errorId}
+              errors={fields.privacyAccepted.errors?.map((message) => ({ message }))}
+              className="text-xs"
+            />
+          </div>
+        </div>
+        <FormError id={form.errorId} errors={form.errors} />
+        {actionData?.intent === "accept-consent" && actionData.error ? (
+          <FormError id="consent-error" errors={[actionData.error]} />
+        ) : null}
       </div>
-      <FormError id={form.errorId} errors={form.errors} />
-      {actionData?.intent === "accept-consent" && actionData.error ? (
-        <FormError id="consent-error" errors={[actionData.error]} />
-      ) : null}
-      <Button type="submit" className="w-full" disabled={pending} aria-live="polite">
+
+      <Button
+        type="submit"
+        className="h-12 w-full rounded-md"
+        disabled={pending}
+        aria-live="polite"
+      >
         {pending ? "Saving…" : "Agree and continue"}
       </Button>
     </Form>
-  );
-}
-
-function SendPhoneCodeForm({
-  actionData,
-  phoneNumber,
-}: {
-  readonly actionData?: ChauffeurOnboardingActionData;
-  readonly phoneNumber: string;
-}) {
-  const navigation = useNavigation();
-  const sending =
-    navigation.formMethod != null && navigation.formData?.get("intent") === "send-phone";
-
-  return (
-    <Form method="post" className="space-y-5">
-      <input type="hidden" name="intent" value="send-phone" />
-      <p className="text-sm text-muted-foreground">
-        We will send a one-time code to <strong className="text-foreground">{phoneNumber}</strong>.
-      </p>
-      {actionData?.intent === "send-phone" && actionData.error ? (
-        <FormError id="send-phone-error" errors={[actionData.error]} />
-      ) : null}
-      <Button type="submit" className="w-full" disabled={sending} aria-live="polite">
-        {sending ? "Sending code…" : "Send verification code"}
-      </Button>
-    </Form>
-  );
-}
-
-function PhoneCodeForm({
-  actionData,
-  phoneNumber,
-}: {
-  readonly actionData?: ChauffeurOnboardingActionData;
-  readonly phoneNumber: string;
-}) {
-  const navigation = useNavigation();
-  const sending =
-    navigation.formMethod != null && navigation.formData?.get("intent") === "send-phone";
-  const checking =
-    navigation.formMethod != null && navigation.formData?.get("intent") === "check-phone";
-  const [form, fields] = useForm({
-    id: "chauffeur-phone-code",
-    lastResult: actionData?.intent === "check-phone" ? actionData.submission : null,
-    constraint: getZodConstraint(chauffeurPhoneCodeFormSchema),
-    shouldValidate: "onSubmit",
-    shouldRevalidate: "onInput",
-    onValidate({ formData }) {
-      return parseWithZod(formData, { schema: chauffeurPhoneCodeFormSchema });
-    },
-  });
-
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {actionData?.notice ?? `Enter the code sent to ${phoneNumber}.`}
-      </p>
-      <Form method="post" {...getFormProps(form)} className="space-y-5">
-        <input type="hidden" name="intent" value="check-phone" />
-        <Field data-invalid={Boolean(fields.code.errors)}>
-          <FieldLabel htmlFor={fields.code.id}>Verification code</FieldLabel>
-          <Input
-            {...getInputProps(fields.code, { type: "text" })}
-            className="h-10 rounded-sm"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={10}
-            spellCheck={false}
-            aria-invalid={fields.code.errors ? true : undefined}
-          />
-          <FieldError
-            id={fields.code.errorId}
-            errors={fields.code.errors?.map((message) => ({ message }))}
-          />
-        </Field>
-        <FormError id={form.errorId} errors={form.errors} />
-        {actionData?.intent === "check-phone" && actionData.error ? (
-          <FormError id="check-phone-error" errors={[actionData.error]} />
-        ) : null}
-        <Button type="submit" className="w-full" disabled={checking || sending} aria-live="polite">
-          {checking ? "Verifying…" : "Verify phone"}
-        </Button>
-      </Form>
-      <Form method="post">
-        <input type="hidden" name="intent" value="send-phone" />
-        <Button
-          type="submit"
-          variant="ghost"
-          className="w-full"
-          disabled={checking || sending}
-          aria-live="polite"
-        >
-          {sending ? "Resending…" : "Resend code"}
-        </Button>
-      </Form>
-    </div>
-  );
-}
-
-export function ChauffeurPhoneForm({
-  actionData,
-  phoneNumber,
-}: {
-  readonly actionData?: ChauffeurOnboardingActionData;
-  readonly phoneNumber: string;
-}) {
-  const showCode =
-    actionData?.intent === "check-phone" ||
-    (actionData?.intent === "send-phone" && !actionData.error);
-
-  return showCode ? (
-    <PhoneCodeForm actionData={actionData} phoneNumber={phoneNumber} />
-  ) : (
-    <SendPhoneCodeForm actionData={actionData} phoneNumber={phoneNumber} />
   );
 }
 
@@ -225,34 +132,55 @@ export function ChauffeurNinForm({
     },
   });
 
+  const ninActionError = actionData?.intent === "verify-nin" ? actionData.error : undefined;
+  const ninErrors = [...(fields.nin.errors ?? []), ...(ninActionError ? [ninActionError] : [])];
+  const hasNinError = ninErrors.length > 0;
+  const ninInputProps = getInputProps(fields.nin, { type: "text" });
+
   return (
-    <Form method="post" {...getFormProps(form)} className="space-y-5">
+    <Form method="post" {...getFormProps(form)} className="flex flex-col gap-14">
       <input type="hidden" name="intent" value="verify-nin" />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <Field data-invalid={Boolean(fields.nin.errors)}>
-        <FieldLabel htmlFor={fields.nin.id}>National Identification Number (NIN)</FieldLabel>
-        <Input
-          {...getInputProps(fields.nin, { type: "text" })}
-          className="h-10 rounded-sm"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={11}
-          spellCheck={false}
-          aria-invalid={fields.nin.errors ? true : undefined}
+      <div className="flex flex-col gap-5">
+        <Separator />
+        <ChauffeurStepHeading
+          title="Verify your identity"
+          description="We use your NIN to confirm your legal identity. It is never shared with the fleet owner."
         />
-        <FieldDescription>
-          Your 11-digit NIN is verified securely and is not shown to the fleet owner.
-        </FieldDescription>
-        <FieldError
-          id={fields.nin.errorId}
-          errors={fields.nin.errors?.map((message) => ({ message }))}
-        />
-      </Field>
-      <FormError id={form.errorId} errors={form.errors} />
-      {actionData?.intent === "verify-nin" && actionData.error ? (
-        <FormError id="nin-error" errors={[actionData.error]} />
-      ) : null}
-      <Button type="submit" className="w-full" disabled={pending} aria-live="polite">
+        <Field data-invalid={hasNinError}>
+          <FieldLabel htmlFor={fields.nin.id}>National Identification Number (NIN)</FieldLabel>
+          <Input
+            {...ninInputProps}
+            className="h-10 rounded-sm"
+            placeholder="Enter 11-digit NIN"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={11}
+            spellCheck={false}
+            aria-invalid={hasNinError || undefined}
+            aria-describedby={hasNinError ? fields.nin.errorId : ninInputProps["aria-describedby"]}
+          />
+          {hasNinError ? (
+            <FieldError
+              id={fields.nin.errorId}
+              errors={ninErrors.map((message) => ({ message }))}
+              className="text-xs"
+            />
+          ) : (
+            <FieldDescription className="text-xs">
+              Your 11-digit NIN is verified securely and is not shown to the fleet owner.
+            </FieldDescription>
+          )}
+        </Field>
+        <FormError id={form.errorId} errors={form.errors} />
+      </div>
+
+      <Button
+        type="submit"
+        className="h-12 w-full rounded-md"
+        disabled={pending}
+        aria-live="polite"
+      >
         {pending ? "Verifying identity…" : "Verify NIN"}
       </Button>
     </Form>
@@ -280,40 +208,61 @@ export function ChauffeurDrivingForm({
     },
   });
 
+  const hasLicenseError = Boolean(fields.driversLicenseNumber.errors?.length);
+
   return (
-    <Form method="post" encType="multipart/form-data" {...getFormProps(form)} className="space-y-5">
+    <Form
+      method="post"
+      encType="multipart/form-data"
+      {...getFormProps(form)}
+      className="flex flex-col gap-14"
+    >
       <input type="hidden" name="intent" value="verify-driving" />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <Field data-invalid={Boolean(fields.driversLicenseNumber.errors)}>
-        <FieldLabel htmlFor={fields.driversLicenseNumber.id}>
-          Driver&apos;s licence number
-        </FieldLabel>
-        <Input
-          {...getInputProps(fields.driversLicenseNumber, { type: "text" })}
-          className="h-10 rounded-sm"
-          autoComplete="off"
-          maxLength={30}
-          spellCheck={false}
-          aria-invalid={fields.driversLicenseNumber.errors ? true : undefined}
+      <div className="flex flex-col gap-5">
+        <Separator />
+        <ChauffeurStepHeading
+          title="Verify your driving credentials"
+          description="Provide your driver's license number and a current photo to finish verification"
         />
-        <FieldDescription>
-          Enter the number shown on your licence, for example ABC12345DE67.
-        </FieldDescription>
-        <FieldError
-          id={fields.driversLicenseNumber.errorId}
-          errors={fields.driversLicenseNumber.errors?.map((message) => ({ message }))}
-        />
-      </Field>
-      <SelfieField field={fields.selfie} />
-      <div className="flex gap-2 text-xs text-muted-foreground">
-        <ShieldCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Staff review your licence and compare your selfie with your NIN photo before approval.
+        <Field data-invalid={hasLicenseError}>
+          <FieldLabel htmlFor={fields.driversLicenseNumber.id}>
+            Driver&apos;s license number
+          </FieldLabel>
+          <Input
+            {...getInputProps(fields.driversLicenseNumber, { type: "text" })}
+            className="h-10 rounded-sm"
+            placeholder="Enter license no"
+            autoComplete="off"
+            maxLength={30}
+            spellCheck={false}
+            aria-invalid={hasLicenseError || undefined}
+          />
+          {hasLicenseError ? (
+            <FieldError
+              id={fields.driversLicenseNumber.errorId}
+              errors={fields.driversLicenseNumber.errors?.map((message) => ({ message }))}
+              className="text-xs"
+            />
+          ) : (
+            <FieldDescription className="text-xs">
+              Enter the number on your license, e.g ABC12345DE67
+            </FieldDescription>
+          )}
+        </Field>
+        <SelfieField field={fields.selfie} />
+        <FormError id={form.errorId} errors={form.errors} />
+        {actionData?.intent === "verify-driving" && actionData.error ? (
+          <FormError id="driving-error" errors={[actionData.error]} />
+        ) : null}
       </div>
-      <FormError id={form.errorId} errors={form.errors} />
-      {actionData?.intent === "verify-driving" && actionData.error ? (
-        <FormError id="driving-error" errors={[actionData.error]} />
-      ) : null}
-      <Button type="submit" className="w-full" disabled={pending} aria-live="polite">
+
+      <Button
+        type="submit"
+        className="h-12 w-full rounded-md"
+        disabled={pending}
+        aria-live="polite"
+      >
         {pending ? "Completing verification…" : "Complete verification"}
       </Button>
     </Form>
@@ -342,15 +291,33 @@ export function ChauffeurSelfieForm({
   });
 
   return (
-    <Form method="post" encType="multipart/form-data" {...getFormProps(form)} className="space-y-5">
+    <Form
+      method="post"
+      encType="multipart/form-data"
+      {...getFormProps(form)}
+      className="flex flex-col gap-14"
+    >
       <input type="hidden" name="intent" value="replace-selfie" />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <SelfieField field={fields.selfie} />
-      <FormError id={form.errorId} errors={form.errors} />
-      {actionData?.intent === "replace-selfie" && actionData.error ? (
-        <FormError id="selfie-error" errors={[actionData.error]} />
-      ) : null}
-      <Button type="submit" className="w-full" disabled={pending} aria-live="polite">
+      <div className="flex flex-col gap-5">
+        <Separator />
+        <ChauffeurStepHeading
+          title="Take a new profile photo"
+          description="Staff could not approve the previous selfie. Submit a clear new one to continue."
+        />
+        <SelfieField field={fields.selfie} />
+        <FormError id={form.errorId} errors={form.errors} />
+        {actionData?.intent === "replace-selfie" && actionData.error ? (
+          <FormError id="selfie-error" errors={[actionData.error]} />
+        ) : null}
+      </div>
+
+      <Button
+        type="submit"
+        className="h-12 w-full rounded-md"
+        disabled={pending}
+        aria-live="polite"
+      >
         {pending ? "Submitting selfie…" : "Submit new selfie"}
       </Button>
     </Form>

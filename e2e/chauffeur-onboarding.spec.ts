@@ -60,9 +60,10 @@ test("completes staged chauffeur verification through consent, phone, identity, 
     await page.goto(`/chauffeur/onboarding?token=${MOCK_CHAUFFEUR_INVITE_TOKEN}`);
 
     await expect(page).toHaveURL("/chauffeur/onboarding");
-    await expect(page.getByRole("heading", { name: "Welcome, Bola Adebayo" })).toBeVisible();
-    await expect(page.getByText("Invited by Ada Lovelace")).toBeVisible();
-    await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Become a chauffeur" })).toBeVisible();
+    await expect(page.getByText("Invitation for Bola Adebayo")).toBeVisible();
+    await expect(page.getByText("Sent by Lydia Ijeoma")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Consent" })).toBeVisible();
     const guestCookie = (await context.cookies()).find(
       (cookie) => cookie.name === "chauffeur_onboarding",
     );
@@ -73,19 +74,21 @@ test("completes staged chauffeur verification through consent, phone, identity, 
     await page.getByRole("checkbox", { name: /Terms of Service/ }).check();
     await page.getByRole("checkbox", { name: /Privacy Policy/ }).check();
     await page.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(page.getByText("Verify your phone", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verify your phone number" })).toBeVisible();
 
     await page.getByRole("button", { name: "Send verification code" }).click();
-    await expect(page.getByText("Code sent to +2348012345678")).toBeVisible();
+    await expect(page.getByText(/We just sent a code to \+2348012345678/)).toBeVisible();
     await page.getByLabel("Verification code").fill("123456");
     await page.getByRole("button", { name: "Verify phone" }).click();
-    await expect(page.getByText("Verify your identity", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verify your identity" })).toBeVisible();
 
     await page.getByLabel("National Identification Number (NIN)").fill("12345678901");
     await page.getByRole("button", { name: "Verify NIN" }).click();
-    await expect(page.getByText("Verify your driving credentials", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Verify your driving credentials" }),
+    ).toBeVisible();
 
-    await page.getByLabel("Driver's licence number").fill("ABC12345DE67");
+    await page.getByLabel("Driver's license number").fill("ABC12345DE67");
     await expect(page.getByRole("button", { name: "Take selfie" })).toBeVisible();
     const selfieInput = page.locator('input[type="file"]');
     await expect(selfieInput).toBeHidden();
@@ -100,7 +103,7 @@ test("completes staged chauffeur verification through consent, phone, identity, 
       .toBe(1);
     await page.getByRole("button", { name: "Complete verification" }).click();
     await expect(page.getByRole("heading", { name: "Verification complete" })).toBeVisible();
-    await expect(page.getByText("You are approved to drive for Ada Lovelace")).toBeVisible();
+    await expect(page.getByText("You are approved to drive for Lydia Ijeoma")).toBeVisible();
     expect(api.requests.drivingIdempotencyKeys).toHaveLength(1);
     expect(api.requests.drivingIdempotencyKeys[0]).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
@@ -134,7 +137,7 @@ test("shows a generic waiting state after driving submit while approval is still
     await page.getByRole("button", { name: "Verify phone" }).click();
     await page.getByLabel("National Identification Number (NIN)").fill("12345678901");
     await page.getByRole("button", { name: "Verify NIN" }).click();
-    await page.getByLabel("Driver's licence number").fill("ABC12345DE67");
+    await page.getByLabel("Driver's license number").fill("ABC12345DE67");
     const selfieInput = page.locator('input[type="file"]');
     await selfieInput.setInputFiles({
       name: "selfie.jpg",
