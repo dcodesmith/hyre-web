@@ -34,6 +34,7 @@ import { PromotionStatusBadge } from "./promotion-status-badge";
 
 type PromotionDetailsSheetProps = {
   readonly now: string;
+  readonly onCloseAutoFocus?: (event: Event) => void;
   readonly onOpenChange: (open: boolean) => void;
   readonly promotion: FleetOwnerPromotion | null;
 };
@@ -131,6 +132,7 @@ function PromotionDetailsContent({
 
 export function PromotionDetailsSheet({
   now,
+  onCloseAutoFocus,
   onOpenChange,
   promotion,
 }: PromotionDetailsSheetProps) {
@@ -141,6 +143,7 @@ export function PromotionDetailsSheet({
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={
           isMobile
             ? "max-h-[92svh] gap-0 overflow-y-auto rounded-t-2xl px-5 py-8"

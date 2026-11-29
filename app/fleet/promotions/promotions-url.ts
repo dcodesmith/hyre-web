@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { PROMOTION_STATUSES, type PromotionStatus } from "./promotion";
 
-const searchSchema = z.string().max(100);
 const statusSchema = z.enum(PROMOTION_STATUSES);
 const dateSchema = z.iso.date();
 
+export const MAX_PROMOTION_SEARCH_LENGTH = 100;
 export const PROMOTIONS_PAGE_SIZE = 10;
 
 export type PromotionsView = {
@@ -17,7 +17,7 @@ export type PromotionsView = {
 };
 
 export function parsePromotionsView(searchParams: URLSearchParams): PromotionsView {
-  const q = searchSchema.catch("").parse(searchParams.get("q") ?? "");
+  const q = (searchParams.get("q") ?? "").slice(0, MAX_PROMOTION_SEARCH_LENGTH);
   const parsedStatus = statusSchema.safeParse(searchParams.get("status"));
   const parsedFrom = dateSchema.safeParse(searchParams.get("from"));
   const parsedTo = dateSchema.safeParse(searchParams.get("to"));
@@ -43,9 +43,10 @@ export function parsePromotionsView(searchParams: URLSearchParams): PromotionsVi
 
 export function serializePromotionsView(view: PromotionsView) {
   const searchParams = new URLSearchParams();
+  const query = view.q.slice(0, MAX_PROMOTION_SEARCH_LENGTH);
 
-  if (view.q.length > 0) {
-    searchParams.set("q", view.q);
+  if (query.length > 0) {
+    searchParams.set("q", query);
   }
   if (view.status) {
     searchParams.set("status", view.status);

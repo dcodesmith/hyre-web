@@ -28,7 +28,7 @@ import {
   PromotionStatusFilter,
   PromotionsPaginationFooter,
 } from "./promotions-filters";
-import type { PromotionsView } from "./promotions-url";
+import { MAX_PROMOTION_SEARCH_LENGTH, type PromotionsView } from "./promotions-url";
 
 type PromotionsMobileListProps = {
   readonly activeSheetFilterCount: number;
@@ -39,7 +39,7 @@ type PromotionsMobileListProps = {
   readonly onClearFilters: () => void;
   readonly onNext: () => void;
   readonly onPrevious: () => void;
-  readonly onSelectPromotion: (promotion: FleetOwnerPromotion) => void;
+  readonly onSelectPromotion: (promotion: FleetOwnerPromotion, trigger: HTMLElement) => void;
   readonly onUpdateView: (nextView: PromotionsView) => void;
   readonly pageIndex: number;
   readonly pageSize: number;
@@ -75,6 +75,7 @@ export function PromotionsMobileList({
           <Input
             id="mobile-promotions-search"
             type="search"
+            maxLength={MAX_PROMOTION_SEARCH_LENGTH}
             value={view.q}
             onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
             placeholder="Search..."
@@ -183,7 +184,7 @@ export function PromotionsMobileList({
                         size="icon-sm"
                         className="-mr-1.5"
                         aria-label={`View details for ${title}`}
-                        onClick={() => onSelectPromotion(promotion)}
+                        onClick={(event) => onSelectPromotion(promotion, event.currentTarget)}
                       >
                         <EllipsisVerticalIcon className="size-4" aria-hidden="true" />
                       </Button>

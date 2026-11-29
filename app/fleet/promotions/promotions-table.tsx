@@ -38,7 +38,11 @@ import {
   PromotionsPaginationFooter,
 } from "./promotions-filters";
 import { PromotionsMobileList } from "./promotions-mobile-list";
-import { PROMOTIONS_PAGE_SIZE, type PromotionsView } from "./promotions-url";
+import {
+  MAX_PROMOTION_SEARCH_LENGTH,
+  PROMOTIONS_PAGE_SIZE,
+  type PromotionsView,
+} from "./promotions-url";
 
 const promotionsTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -50,7 +54,7 @@ type PromotionsTableFeatures = typeof promotionsTableFeatures;
 type PromotionsTableProps = {
   readonly now: string;
   readonly onClearFilters: () => void;
-  readonly onSelectPromotion: (promotion: FleetOwnerPromotion) => void;
+  readonly onSelectPromotion: (promotion: FleetOwnerPromotion, trigger: HTMLElement) => void;
   readonly onUpdateView: (nextView: PromotionsView) => void;
   readonly promotions: FleetOwnerPromotion[];
   readonly view: PromotionsView;
@@ -138,7 +142,7 @@ export function PromotionsTable({
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`View details for ${title}`}
-                onClick={() => onSelectPromotion(row.original)}
+                onClick={(event) => onSelectPromotion(row.original, event.currentTarget)}
               >
                 <EllipsisIcon className="size-4" aria-hidden="true" />
               </Button>
@@ -197,6 +201,7 @@ export function PromotionsTable({
               <Input
                 id="desktop-promotions-search"
                 type="search"
+                maxLength={MAX_PROMOTION_SEARCH_LENGTH}
                 value={view.q}
                 onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
                 placeholder="Search..."

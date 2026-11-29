@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { FleetOwnerPromotion } from "~/api/fleet/promotions/schema";
 import { Button } from "~/components/ui/button";
@@ -30,6 +30,8 @@ export function FleetPromotionsPage({
 }: FleetPromotionsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
+  const createTriggerRef = useRef<HTMLAnchorElement | null>(null);
+  const detailsTriggerRef = useRef<HTMLElement | null>(null);
   const view = parsePromotionsView(searchParams);
   const createSubmission = actionData?.intent === "create" ? actionData.submission : undefined;
 
@@ -73,6 +75,7 @@ export function FleetPromotionsPage({
 
         <Button asChild className="h-12 rounded-md px-4">
           <Link
+            ref={createTriggerRef}
             to={`?${serializePromotionsView({ ...view, create: true })}`}
             replace
             preventScrollReset
@@ -90,7 +93,10 @@ export function FleetPromotionsPage({
           view={view}
           onUpdateView={updateView}
           onClearFilters={clearFilters}
-          onSelectPromotion={(promotion) => setSelectedPromotionId(promotion.id)}
+          onSelectPromotion={(promotion, trigger) => {
+            detailsTriggerRef.current = trigger;
+            setSelectedPromotionId(promotion.id);
+          }}
         />
       ) : (
         <Card className="rounded-lg py-0">
@@ -112,12 +118,24 @@ export function FleetPromotionsPage({
         cars={cars}
         lastResult={createSubmission}
         open={view.create}
+        onCloseAutoFocus={(event) => {
+          if (createTriggerRef.current?.isConnected) {
+            event.preventDefault();
+            createTriggerRef.current.focus();
+          }
+        }}
         onOpenChange={(open) => updateView({ ...view, create: open })}
       />
 
       <PromotionDetailsSheet
         now={now}
         promotion={selectedPromotion}
+        onCloseAutoFocus={(event) => {
+          if (detailsTriggerRef.current?.isConnected) {
+            event.preventDefault();
+            detailsTriggerRef.current.focus();
+          }
+        }}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedPromotionId(null);

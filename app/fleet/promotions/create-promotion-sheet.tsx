@@ -36,6 +36,7 @@ export type PromotionCarOption = Pick<
 type CreatePromotionSheetProps = {
   readonly cars: readonly PromotionCarOption[];
   readonly lastResult?: PromotionActionData["submission"];
+  readonly onCloseAutoFocus?: (event: Event) => void;
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
 };
@@ -176,6 +177,7 @@ function CreatePromotionForm({
 export function CreatePromotionSheet({
   cars,
   lastResult,
+  onCloseAutoFocus,
   onOpenChange,
   open,
 }: CreatePromotionSheetProps) {
@@ -186,6 +188,7 @@ export function CreatePromotionSheet({
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={
           isMobile
             ? "max-h-[92svh] gap-0 overflow-y-auto rounded-t-2xl px-5 py-8"

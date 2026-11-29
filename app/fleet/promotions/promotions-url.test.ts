@@ -63,6 +63,22 @@ describe("promotions URL contract", () => {
     ).toBe("q=Easter&status=active&from=2026-11-20&to=2026-11-25&page=3&create=1");
   });
 
+  it("truncates overlong search queries instead of clearing them", () => {
+    const overlong = "a".repeat(125);
+    const parsed = parsePromotionsView(new URLSearchParams({ q: overlong }));
+    expect(parsed.q).toBe("a".repeat(100));
+
+    const serialized = serializePromotionsView({
+      q: overlong,
+      status: null,
+      from: null,
+      to: null,
+      page: 1,
+      create: false,
+    });
+    expect(serialized.get("q")).toBe("a".repeat(100));
+  });
+
   it("round-trips calendar date strings without timezone drift", () => {
     const date = fromCalendarDateString("2026-11-20");
     expect(toCalendarDateString(date)).toBe("2026-11-20");
