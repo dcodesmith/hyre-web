@@ -77,6 +77,19 @@ describe("promotions URL contract", () => {
       create: false,
     });
     expect(serialized.get("q")).toBe("a".repeat(100));
+
+    const boundaryEmoji = `${"a".repeat(99)}🚗`;
+    expect(parsePromotionsView(new URLSearchParams({ q: boundaryEmoji })).q).toBe("a".repeat(99));
+    expect(
+      serializePromotionsView({
+        q: boundaryEmoji,
+        status: null,
+        from: null,
+        to: null,
+        page: 1,
+        create: false,
+      }).get("q"),
+    ).toBe("a".repeat(99));
   });
 
   it("round-trips calendar date strings without timezone drift", () => {

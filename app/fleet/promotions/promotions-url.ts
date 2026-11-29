@@ -7,6 +7,20 @@ const dateSchema = z.iso.date();
 export const MAX_PROMOTION_SEARCH_LENGTH = 100;
 export const PROMOTIONS_PAGE_SIZE = 10;
 
+function truncateSearchQuery(value: string) {
+  if (value.length <= MAX_PROMOTION_SEARCH_LENGTH) {
+    return value;
+  }
+
+  let end = MAX_PROMOTION_SEARCH_LENGTH;
+  const lastCodeUnit = value.charCodeAt(end - 1);
+  if (lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff) {
+    end -= 1;
+  }
+
+  return value.slice(0, end);
+}
+
 export type PromotionsView = {
   readonly q: string;
   readonly status: PromotionStatus | null;
@@ -17,7 +31,7 @@ export type PromotionsView = {
 };
 
 export function parsePromotionsView(searchParams: URLSearchParams): PromotionsView {
-  const q = (searchParams.get("q") ?? "").slice(0, MAX_PROMOTION_SEARCH_LENGTH);
+  const q = truncateSearchQuery(searchParams.get("q") ?? "");
   const parsedStatus = statusSchema.safeParse(searchParams.get("status"));
   const parsedFrom = dateSchema.safeParse(searchParams.get("from"));
   const parsedTo = dateSchema.safeParse(searchParams.get("to"));
@@ -43,7 +57,7 @@ export function parsePromotionsView(searchParams: URLSearchParams): PromotionsVi
 
 export function serializePromotionsView(view: PromotionsView) {
   const searchParams = new URLSearchParams();
-  const query = view.q.slice(0, MAX_PROMOTION_SEARCH_LENGTH);
+  const query = truncateSearchQuery(view.q);
 
   if (query.length > 0) {
     searchParams.set("q", query);
