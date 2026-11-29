@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { formatCurrency } from "~/money/currency";
-import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
+import { MAX_SEARCH_QUERY_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetPaginationFooter,
@@ -181,7 +181,7 @@ export function PayoutsTable({
               <Input
                 id="desktop-payouts-search"
                 type="search"
-                maxLength={MAX_FLEET_SEARCH_LENGTH}
+                maxLength={MAX_SEARCH_QUERY_LENGTH}
                 value={view.q}
                 onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
                 placeholder="Search..."

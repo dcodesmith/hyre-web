@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
+import { MAX_SEARCH_QUERY_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetPaginationFooter,
@@ -205,7 +205,7 @@ export function PromotionsTable({
               <Input
                 id="desktop-promotions-search"
                 type="search"
-                maxLength={MAX_FLEET_SEARCH_LENGTH}
+                maxLength={MAX_SEARCH_QUERY_LENGTH}
                 value={view.q}
                 onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
                 placeholder="Search..."

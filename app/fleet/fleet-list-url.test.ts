@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCalendarDateLabel,
   fromCalendarDateString,
-  MAX_FLEET_SEARCH_LENGTH,
+  MAX_SEARCH_QUERY_LENGTH,
   parseFleetDateRange,
   parseFleetPage,
   toCalendarDateString,
@@ -13,11 +13,11 @@ import {
 
 describe("fleet-list-url", () => {
   it("truncates search queries without splitting UTF-16 surrogate pairs", () => {
-    const withTrailingEmoji = `${"a".repeat(MAX_FLEET_SEARCH_LENGTH - 1)}🚗`;
+    const withTrailingEmoji = `${"a".repeat(MAX_SEARCH_QUERY_LENGTH - 1)}🚗`;
     const truncated = truncateFleetSearchQuery(withTrailingEmoji);
 
-    expect(truncated).toBe("a".repeat(MAX_FLEET_SEARCH_LENGTH - 1));
-    expect(truncated.length).toBe(MAX_FLEET_SEARCH_LENGTH - 1);
+    expect(truncated).toBe("a".repeat(MAX_SEARCH_QUERY_LENGTH - 1));
+    expect(truncated.length).toBe(MAX_SEARCH_QUERY_LENGTH - 1);
   });
 
   it("parses and normalizes calendar date ranges", () => {

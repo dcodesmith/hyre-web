@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SERVICE_TIMEZONE } from "~/time/timezone";
 
-export const MAX_FLEET_SEARCH_LENGTH = 100;
+export const MAX_SEARCH_QUERY_LENGTH = 100;
 
 const calendarDateSchema = z.iso.date();
 
@@ -13,11 +13,11 @@ const calendarDateFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 export function truncateFleetSearchQuery(value: string) {
-  if (value.length <= MAX_FLEET_SEARCH_LENGTH) {
+  if (value.length <= MAX_SEARCH_QUERY_LENGTH) {
     return value;
   }
 
-  let end = MAX_FLEET_SEARCH_LENGTH;
+  let end = MAX_SEARCH_QUERY_LENGTH;
   const lastCodeUnit = value.charCodeAt(end - 1);
   if (lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff) {
     end -= 1;
