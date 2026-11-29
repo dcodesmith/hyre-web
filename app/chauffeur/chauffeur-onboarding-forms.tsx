@@ -135,6 +135,7 @@ export function ChauffeurNinForm({
   const ninActionError = actionData?.intent === "verify-nin" ? actionData.error : undefined;
   const ninErrors = [...(fields.nin.errors ?? []), ...(ninActionError ? [ninActionError] : [])];
   const hasNinError = ninErrors.length > 0;
+  const ninInputProps = getInputProps(fields.nin, { type: "text" });
 
   return (
     <Form method="post" {...getFormProps(form)} className="flex flex-col gap-14">
@@ -149,7 +150,7 @@ export function ChauffeurNinForm({
         <Field data-invalid={hasNinError}>
           <FieldLabel htmlFor={fields.nin.id}>National Identification Number (NIN)</FieldLabel>
           <Input
-            {...getInputProps(fields.nin, { type: "text" })}
+            {...ninInputProps}
             className="h-10 rounded-sm"
             placeholder="Enter 11-digit NIN"
             inputMode="numeric"
@@ -157,6 +158,7 @@ export function ChauffeurNinForm({
             maxLength={11}
             spellCheck={false}
             aria-invalid={hasNinError || undefined}
+            aria-describedby={hasNinError ? fields.nin.errorId : ninInputProps["aria-describedby"]}
           />
           {hasNinError ? (
             <FieldError

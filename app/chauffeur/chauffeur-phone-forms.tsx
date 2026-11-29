@@ -95,6 +95,7 @@ function PhoneCodeForm({
   const checkError = actionData?.intent === "check-phone" ? actionData.error : undefined;
   const codeErrors = [...(fields.code.errors ?? []), ...(checkError ? [checkError] : [])];
   const hasCodeError = codeErrors.length > 0;
+  const codeInputProps = getInputProps(fields.code, { type: "text" });
 
   return (
     <div>
@@ -114,7 +115,7 @@ function PhoneCodeForm({
           <Field data-invalid={hasCodeError}>
             <FieldLabel htmlFor={fields.code.id}>Verification code</FieldLabel>
             <Input
-              {...getInputProps(fields.code, { type: "text" })}
+              {...codeInputProps}
               className="h-10 rounded-sm"
               placeholder="000000"
               inputMode="numeric"
@@ -122,6 +123,9 @@ function PhoneCodeForm({
               maxLength={10}
               spellCheck={false}
               aria-invalid={hasCodeError || undefined}
+              aria-describedby={
+                hasCodeError ? fields.code.errorId : codeInputProps["aria-describedby"]
+              }
             />
             <FieldError
               id={fields.code.errorId}
