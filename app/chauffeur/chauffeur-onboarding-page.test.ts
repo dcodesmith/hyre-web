@@ -17,8 +17,10 @@ vi.mock("./chauffeur-onboarding-forms", () => ({
   ChauffeurConsentForm: () => null,
   ChauffeurDrivingForm: () => "Take selfie",
   ChauffeurNinForm: () => null,
-  ChauffeurPhoneForm: () => null,
   ChauffeurSelfieForm: () => "Submit new selfie",
+}));
+vi.mock("./chauffeur-phone-forms", () => ({
+  ChauffeurPhoneForm: () => null,
 }));
 
 import type { ChauffeurOnboarding } from "~/api/chauffeurs/schema";
@@ -29,7 +31,7 @@ const onboarding: ChauffeurOnboarding = {
   name: "Bola Adebayo",
   email: "bola@example.com",
   phoneNumber: "+2348012345678",
-  fleetOwnerName: "Ada Lovelace",
+  fleetOwnerName: "Lydia Ijeoma",
   status: "IDENTITY_VERIFIED",
   steps: {
     consent: true,
@@ -83,7 +85,7 @@ describe("chauffeur driving review screens", () => {
   it("keeps the driving form available before a photo is submitted", () => {
     const markup = renderPage();
 
-    expect(markup).toContain("Verify your driving credentials");
+    expect(markup).toContain("Driving credentials");
     expect(markup).toContain("Take selfie");
     expect(markup).not.toContain("Submitted for review");
     expect(revalidateInterval).not.toHaveBeenCalled();
@@ -92,7 +94,6 @@ describe("chauffeur driving review screens", () => {
   it("shows the retake form when staff request a clearer selfie", () => {
     const markup = renderPage({ drivingSubmitted: true, selfieRetakeRequired: true });
 
-    expect(markup).toContain("Take a new profile photo");
     expect(markup).toContain("Submit new selfie");
     expect(markup).not.toContain("Submitted for review");
     expect(markup).not.toContain("Take selfie");

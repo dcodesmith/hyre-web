@@ -423,7 +423,7 @@ export function ErrorBoundary() {
   const revalidator = useRevalidator();
   useRevalidateInterval(4_000);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 text-center">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div>
         <h1 className="text-xl font-semibold">Unable to load verification</h1>
         <p className="mt-2 text-sm text-muted-foreground">

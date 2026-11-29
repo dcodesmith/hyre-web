@@ -31,7 +31,7 @@ const onboarding = {
   name: "Bola Adebayo",
   email: "bola@example.com",
   phoneNumber: "+2348012345678",
-  fleetOwnerName: "Ada Lovelace",
+  fleetOwnerName: "Lydia Ijeoma",
   status: "INVITED",
   steps: {
     consent: false,

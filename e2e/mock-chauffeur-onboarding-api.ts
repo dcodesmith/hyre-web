@@ -49,7 +49,7 @@ function createOnboarding() {
     name: "Bola Adebayo",
     email: "bola@example.com",
     phoneNumber: "+2348012345678",
-    fleetOwnerName: "Ada Lovelace",
+    fleetOwnerName: "Lydia Ijeoma",
     status: "INVITED" as const,
     steps: {
       consent: false,

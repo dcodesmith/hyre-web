@@ -68,7 +68,7 @@ const onboarding: ChauffeurOnboarding = {
   name: "Bola Adebayo",
   email: "bola@example.com",
   phoneNumber: PHONE_NUMBER,
-  fleetOwnerName: "Ada Lovelace",
+  fleetOwnerName: "Lydia Ijeoma",
   status: "INVITED",
   steps: {
     consent: false,
