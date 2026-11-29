@@ -1,25 +1,14 @@
 import type { FleetPayout, FleetPayoutSummary, PayoutStatus } from "~/api/fleet/dashboard/schema";
 import { SERVICE_TIMEZONE } from "~/time/timezone";
 
-export const PAYOUT_STATUS_CONFIG: Readonly<
-  Record<PayoutStatus, { label: string; className: string }>
-> = {
-  PENDING_APPROVAL: {
-    label: "Pending Approval",
-    className: "bg-yellow-50 text-yellow-700 ring-yellow-600/10",
-  },
-  PENDING_DISBURSEMENT: {
-    label: "Pending Disbursement",
-    className: "bg-blue-50 text-blue-700 ring-blue-600/10",
-  },
-  PROCESSING: {
-    label: "Processing",
-    className: "bg-indigo-50 text-indigo-700 ring-indigo-600/10",
-  },
-  PAID_OUT: { label: "Paid Out", className: "bg-green-50 text-green-700 ring-green-600/10" },
-  FAILED: { label: "Failed", className: "bg-red-50 text-red-700 ring-red-600/10" },
-  REVERSED: { label: "Reversed", className: "bg-purple-50 text-purple-700 ring-purple-600/10" },
-};
+export const PAYOUT_STATUSES = [
+  "PAID_OUT",
+  "PENDING_DISBURSEMENT",
+  "PENDING_APPROVAL",
+  "PROCESSING",
+  "FAILED",
+  "REVERSED",
+] as const satisfies readonly PayoutStatus[];
 
 export type FleetPayoutRow = Omit<FleetPayout, "processedAt" | "completedAt" | "notes">;
 
@@ -39,6 +28,56 @@ const payoutDateFormatter = new Intl.DateTimeFormat("en-NG", {
   year: "numeric",
 });
 
+const payoutDateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: SERVICE_TIMEZONE,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+export function getPayoutDisplayAmount(
+  payout: Pick<FleetPayoutRow, "amountPaid" | "amountToPay" | "status">,
+) {
+  if (payout.status === "PAID_OUT" && payout.amountPaid > 0) {
+    return payout.amountPaid;
+  }
+
+  return payout.amountToPay;
+}
+
+export function getPayoutTransactionType() {
+  return "Bank transfer";
+}
+
+export function formatPayoutReference(reference: string | null) {
+  const trimmed = reference?.trim();
+  return trimmed ? trimmed : "—";
+}
+
 export function formatPayoutDate(value: string | null) {
   return value ? payoutDateFormatter.format(new Date(value)) : "—";
+}
+
+export function formatPayoutDateTime(value: string | null) {
+  if (!value) {
+    return "—";
+  }
+
+  const parts = payoutDateTimeFormatter.formatToParts(new Date(value));
+  const byType = new Map(parts.map((part) => [part.type, part.value]));
+  const day = byType.get("day");
+  const month = byType.get("month");
+  const year = byType.get("year");
+  const hour = byType.get("hour");
+  const minute = byType.get("minute");
+  const dayPeriod = byType.get("dayPeriod")?.replaceAll(".", "").toUpperCase();
+
+  if (!day || !month || !year || !hour || !minute || !dayPeriod) {
+    return payoutDateTimeFormatter.format(new Date(value));
+  }
+
+  return `${day} ${month} ${year}, ${hour}:${minute}${dayPeriod}`;
 }

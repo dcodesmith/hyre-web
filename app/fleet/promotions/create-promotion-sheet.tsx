@@ -1,6 +1,5 @@
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
-import { XIcon } from "lucide-react";
 import { Form, useNavigation } from "react-router";
 import type { FleetCar } from "~/api/fleet/cars/schema";
 import { Button } from "~/components/ui/button";
@@ -13,15 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "~/components/ui/sheet";
-import { useIsMobile } from "~/hooks/use-mobile";
+import { FleetSheet } from "../fleet-sheet";
 import {
   createPromotionFormSchema,
   MAX_PROMOTION_PERCENTAGE,
@@ -181,43 +172,16 @@ export function CreatePromotionSheet({
   onOpenChange,
   open,
 }: CreatePromotionSheetProps) {
-  const isMobile = useIsMobile();
-
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        showCloseButton={false}
-        onCloseAutoFocus={onCloseAutoFocus}
-        className={
-          isMobile
-            ? "max-h-[92svh] gap-0 overflow-y-auto rounded-t-2xl px-5 py-8"
-            : "gap-0 overflow-y-auto px-5 py-8 data-[side=right]:inset-y-6 data-[side=right]:right-6 data-[side=right]:h-[calc(100%-3rem)] data-[side=right]:w-[calc(100%-3rem)] data-[side=right]:rounded-lg data-[side=right]:border data-[side=right]:sm:max-w-[480px]"
-        }
-      >
-        <SheetHeader className="flex-row items-start justify-between gap-4 p-0">
-          <div>
-            <SheetTitle className="text-xl leading-7 font-semibold md:text-2xl md:leading-8">
-              Create Promotion
-            </SheetTitle>
-            <SheetDescription className="mt-1 text-sm leading-5">
-              Set up a discount for your fleet or a specific car.
-            </SheetDescription>
-          </div>
-          <SheetClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-8 shrink-0 rounded-full"
-            >
-              <XIcon className="size-4" aria-hidden="true" />
-              <span className="sr-only">Close</span>
-            </Button>
-          </SheetClose>
-        </SheetHeader>
-        <CreatePromotionForm cars={cars} lastResult={lastResult} />
-      </SheetContent>
-    </Sheet>
+    <FleetSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      title="Create Promotion"
+      description="Set up a discount for your fleet or a specific car."
+      descriptionVisible
+    >
+      <CreatePromotionForm cars={cars} lastResult={lastResult} />
+    </FleetSheet>
   );
 }

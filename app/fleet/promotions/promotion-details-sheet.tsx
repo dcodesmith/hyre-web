@@ -1,4 +1,3 @@
-import { XIcon } from "lucide-react";
 import { useFetcher } from "react-router";
 import type { FleetOwnerPromotion } from "~/api/fleet/promotions/schema";
 import {
@@ -13,15 +12,7 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "~/components/ui/sheet";
-import { useIsMobile } from "~/hooks/use-mobile";
+import { FleetDetailList, FleetDetailRow, FleetSheet } from "../fleet-sheet";
 import {
   formatPromotionCarLabel,
   formatPromotionEndDate,
@@ -55,40 +46,29 @@ function PromotionDetailsContent({
   return (
     <div className="mt-8 flex flex-col gap-14">
       <div className="space-y-4">
-        <dl className="divide-y divide-border rounded-sm border bg-card px-4">
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">Promotion name</dt>
-            <dd className="min-w-0 truncate text-right font-medium text-foreground">{title}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">Cars included</dt>
-            <dd className="min-w-0 truncate text-right font-medium text-foreground">
-              {formatPromotionCarLabel(promotion.car, { includeRegistration: true })}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">Discount</dt>
-            <dd className="font-medium tabular-nums text-foreground">{promotion.discountValue}%</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">Status</dt>
-            <dd>
-              <PromotionStatusBadge status={status} />
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">Start date</dt>
-            <dd className="font-medium tabular-nums text-foreground">
-              {formatPromotionStartDate(promotion.startDate)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
-            <dt className="text-muted-foreground">End date</dt>
-            <dd className="font-medium tabular-nums text-foreground">
-              {formatPromotionEndDate(promotion.endDate)}
-            </dd>
-          </div>
-        </dl>
+        <FleetDetailList>
+          <FleetDetailRow label="Promotion name" value={title} />
+          <FleetDetailRow
+            label="Cars included"
+            value={formatPromotionCarLabel(promotion.car, { includeRegistration: true })}
+          />
+          <FleetDetailRow
+            label="Discount"
+            value={`${promotion.discountValue}%`}
+            valueClassName="tabular-nums"
+          />
+          <FleetDetailRow label="Status" value={<PromotionStatusBadge status={status} />} />
+          <FleetDetailRow
+            label="Start date"
+            value={formatPromotionStartDate(promotion.startDate)}
+            valueClassName="tabular-nums"
+          />
+          <FleetDetailRow
+            label="End date"
+            value={formatPromotionEndDate(promotion.endDate)}
+            valueClassName="tabular-nums"
+          />
+        </FleetDetailList>
 
         {fetcher.data?.error ? (
           <p role="alert" className="text-sm text-destructive">
@@ -136,45 +116,17 @@ export function PromotionDetailsSheet({
   onOpenChange,
   promotion,
 }: PromotionDetailsSheetProps) {
-  const isMobile = useIsMobile();
-
   return (
-    <Sheet open={promotion !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        showCloseButton={false}
-        onCloseAutoFocus={onCloseAutoFocus}
-        className={
-          isMobile
-            ? "max-h-[92svh] gap-0 overflow-y-auto rounded-t-2xl px-5 py-8"
-            : "gap-0 overflow-y-auto px-5 py-8 data-[side=right]:inset-y-6 data-[side=right]:right-6 data-[side=right]:h-[calc(100%-3rem)] data-[side=right]:w-[calc(100%-3rem)] data-[side=right]:rounded-lg data-[side=right]:border data-[side=right]:sm:max-w-[480px]"
-        }
-      >
-        <SheetHeader className="flex-row items-center justify-between gap-4 p-0">
-          <div>
-            <SheetTitle className="text-xl leading-7 font-semibold md:text-2xl md:leading-8">
-              Promotion details
-            </SheetTitle>
-            <SheetDescription className="sr-only">
-              Review promotion schedule, included cars, and status.
-            </SheetDescription>
-          </div>
-          <SheetClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-8 shrink-0 rounded-full"
-            >
-              <XIcon className="size-4" aria-hidden="true" />
-              <span className="sr-only">Close</span>
-            </Button>
-          </SheetClose>
-        </SheetHeader>
-        {promotion ? (
-          <PromotionDetailsContent key={promotion.id} now={now} promotion={promotion} />
-        ) : null}
-      </SheetContent>
-    </Sheet>
+    <FleetSheet
+      open={promotion !== null}
+      onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      title="Promotion details"
+      description="Review promotion schedule, included cars, and status."
+    >
+      {promotion ? (
+        <PromotionDetailsContent key={promotion.id} now={now} promotion={promotion} />
+      ) : null}
+    </FleetSheet>
   );
 }

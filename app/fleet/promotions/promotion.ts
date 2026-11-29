@@ -105,8 +105,3 @@ export function matchesPromotionDateRange(
 
   return true;
 }
-
-export function formatCalendarDateLabel(isoDate: string) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return promotionDateFormat.format(new Date(Date.UTC(year, month - 1, day, 12)));
-}

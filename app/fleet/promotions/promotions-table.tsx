@@ -23,6 +23,11 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import {
+  FleetDateRangeFilter,
+  FleetPaginationFooter,
+  FleetStatusFilter,
+} from "../fleet-table-controls";
+import {
   formatPromotionCarLabel,
   formatPromotionEndDate,
   formatPromotionStartDate,
@@ -30,19 +35,20 @@ import {
   getPromotionTitle,
   matchesPromotionDateRange,
   matchesPromotionSearch,
+  PROMOTION_STATUSES,
 } from "./promotion";
-import { PromotionStatusBadge } from "./promotion-status-badge";
-import {
-  PromotionDateRangeFilter,
-  PromotionStatusFilter,
-  PromotionsPaginationFooter,
-} from "./promotions-filters";
+import { getPromotionStatusLabel, PromotionStatusBadge } from "./promotion-status-badge";
 import { PromotionsMobileList } from "./promotions-mobile-list";
 import {
   MAX_PROMOTION_SEARCH_LENGTH,
   PROMOTIONS_PAGE_SIZE,
   type PromotionsView,
 } from "./promotions-url";
+
+const PROMOTION_STATUS_OPTIONS = PROMOTION_STATUSES.map((status) => ({
+  value: status,
+  label: getPromotionStatusLabel(status),
+}));
 
 const promotionsTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -187,6 +193,7 @@ export function PromotionsTable({
         pageIndex={safePageIndex}
         pageSize={PROMOTIONS_PAGE_SIZE}
         promotions={pagePromotions}
+        statusOptions={PROMOTION_STATUS_OPTIONS}
         totalFiltered={filteredPromotions.length}
         view={view}
       />
@@ -210,12 +217,13 @@ export function PromotionsTable({
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <PromotionDateRangeFilter
+              <FleetDateRangeFilter
                 from={view.from}
                 to={view.to}
                 onSelectRange={(from, to) => onUpdateView({ ...view, from, to, page: 1 })}
               />
-              <PromotionStatusFilter
+              <FleetStatusFilter
+                options={PROMOTION_STATUS_OPTIONS}
                 status={view.status}
                 onChange={(status) => onUpdateView({ ...view, status, page: 1 })}
               />
@@ -281,7 +289,7 @@ export function PromotionsTable({
             </Table>
           </div>
 
-          <PromotionsPaginationFooter
+          <FleetPaginationFooter
             canNext={table.getCanNextPage()}
             canPrevious={table.getCanPreviousPage()}
             onNext={() => table.nextPage()}
@@ -289,7 +297,7 @@ export function PromotionsTable({
             pageIndex={safePageIndex}
             pageSize={PROMOTIONS_PAGE_SIZE}
             rowCount={rows.length}
-            totalFiltered={filteredPromotions.length}
+            totalCount={filteredPromotions.length}
           />
         </CardContent>
       </Card>

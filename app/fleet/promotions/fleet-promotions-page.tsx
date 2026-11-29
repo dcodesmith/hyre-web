@@ -1,10 +1,9 @@
 import { PlusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { FleetOwnerPromotion } from "~/api/fleet/promotions/schema";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent } from "~/components/ui/card";
-import { FleetEmptyIllustration } from "../fleet-empty-illustration";
+import { FleetEmptyCard } from "../fleet-empty-card";
 import { CreatePromotionSheet, type PromotionCarOption } from "./create-promotion-sheet";
 import { PromotionDetailsSheet } from "./promotion-details-sheet";
 import type { PromotionActionData } from "./promotion-form-schema";
@@ -46,6 +45,14 @@ export function FleetPromotionsPage({
       preventScrollReset: true,
     });
   };
+
+  const handleSelectPromotion = useCallback(
+    (promotion: FleetOwnerPromotion, trigger: HTMLElement) => {
+      detailsTriggerRef.current = trigger;
+      setSelectedPromotionId(promotion.id);
+    },
+    [],
+  );
 
   const clearFilters = () => {
     updateView({
@@ -93,25 +100,10 @@ export function FleetPromotionsPage({
           view={view}
           onUpdateView={updateView}
           onClearFilters={clearFilters}
-          onSelectPromotion={(promotion, trigger) => {
-            detailsTriggerRef.current = trigger;
-            setSelectedPromotionId(promotion.id);
-          }}
+          onSelectPromotion={handleSelectPromotion}
         />
       ) : (
-        <Card className="rounded-lg py-0">
-          <CardContent className="flex min-h-[428px] flex-col items-center justify-center gap-8 px-6 py-12 text-center">
-            <FleetEmptyIllustration className="h-[112px] w-[132px]" />
-            <div className="space-y-0.5">
-              <h3 className="text-base leading-6 font-semibold text-foreground">
-                Nothing to see yet
-              </h3>
-              <p className="text-sm leading-5 text-muted-foreground">
-                Your promotions will appear here
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <FleetEmptyCard title="Nothing to see yet" description="Your promotions will appear here" />
       )}
 
       <CreatePromotionSheet

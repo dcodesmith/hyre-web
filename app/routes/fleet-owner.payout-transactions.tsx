@@ -30,7 +30,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const searchParams = new URL(request.url).searchParams;
   const view = parseFleetPayoutsView(searchParams);
 
-  if (searchParams.has("status") && !view.status) {
+  if (
+    (searchParams.has("status") && !view.status) ||
+    (searchParams.has("from") && !view.from) ||
+    (searchParams.has("to") && !view.to)
+  ) {
     throw redirect(fleetPayoutsPath(view), { headers: NO_STORE });
   }
 

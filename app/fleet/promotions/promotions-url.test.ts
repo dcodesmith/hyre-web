@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  fromCalendarDateString,
-  parsePromotionsView,
-  serializePromotionsView,
-  toCalendarDateString,
-} from "./promotions-url";
+import { parsePromotionsView, serializePromotionsView } from "./promotions-url";
 
 describe("promotions URL contract", () => {
   it("returns defaults for empty or invalid search params", () => {
@@ -90,10 +85,5 @@ describe("promotions URL contract", () => {
         create: false,
       }).get("q"),
     ).toBe("a".repeat(99));
-  });
-
-  it("round-trips calendar date strings without timezone drift", () => {
-    const date = fromCalendarDateString("2026-11-20");
-    expect(toCalendarDateString(date)).toBe("2026-11-20");
   });
 });
