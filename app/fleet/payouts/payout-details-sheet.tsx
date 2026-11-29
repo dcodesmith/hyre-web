@@ -35,7 +35,8 @@ function PayoutDetailsContent({ payout }: { readonly payout: FleetPayoutRow }) {
         />
         <FleetDetailRow
           label="Transaction reference"
-          value={<span title={payout.payoutProviderReference ?? undefined}>{reference}</span>}
+          value={reference}
+          valueClassName="break-all"
         />
         <FleetDetailRow label="Transaction type" value={PAYOUT_TRANSACTION_TYPE} />
         <FleetDetailRow

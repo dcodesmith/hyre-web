@@ -101,9 +101,9 @@ export function FleetDetailRow({
   readonly valueClassName?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-4 text-sm leading-5">
+    <div className="flex items-start justify-between gap-4 py-4 text-sm leading-5">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className={cn("min-w-0 truncate text-right font-medium text-foreground", valueClassName)}>
+      <dd className={cn("min-w-0 text-right font-medium text-foreground", valueClassName)}>
         {value}
       </dd>
     </div>
