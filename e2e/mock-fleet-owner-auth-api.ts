@@ -269,6 +269,21 @@ const mockPayouts = Array.from({ length: 21 }, (_, index) => {
 
 const emptyPayoutStatus = { count: 0, amountToPay: 0, amountPaid: 0 };
 
+const emptyPayoutSummary = {
+  totalPaidOut: 0,
+  pendingPayouts: 0,
+  failedPayouts: 0,
+  lastPayoutAt: null,
+  statusBreakdown: {
+    PENDING_APPROVAL: emptyPayoutStatus,
+    PENDING_DISBURSEMENT: emptyPayoutStatus,
+    PROCESSING: emptyPayoutStatus,
+    PAID_OUT: emptyPayoutStatus,
+    FAILED: emptyPayoutStatus,
+    REVERSED: emptyPayoutStatus,
+  },
+};
+
 const mockPayoutSummary = {
   totalPaidOut: 1_020_000,
   pendingPayouts: 41_000,
@@ -1015,6 +1030,7 @@ function handleDashboardPayoutsRequest(
   response: import("node:http").ServerResponse,
   url: URL,
   requests: MockFleetOwnerAuthApi["requests"],
+  emptyPayouts: boolean,
 ) {
   if (!url.pathname.startsWith("/api/dashboard/payouts") || request.method !== "GET") {
     return false;
@@ -1027,7 +1043,7 @@ function handleDashboardPayoutsRequest(
 
   if (url.pathname === "/api/dashboard/payouts/summary") {
     requests.payoutSummaryRequests += 1;
-    writeJson(response, 200, mockPayoutSummary);
+    writeJson(response, 200, emptyPayouts ? emptyPayoutSummary : mockPayoutSummary);
     return true;
   }
 
@@ -1039,7 +1055,33 @@ function handleDashboardPayoutsRequest(
   const page = Number(url.searchParams.get("page") ?? 1);
   const limit = Number(url.searchParams.get("limit") ?? 20);
   const status = url.searchParams.get("status");
-  const payouts = status ? mockPayouts.filter((payout) => payout.status === status) : mockPayouts;
+  const query = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
+  const fromIso = url.searchParams.get("from");
+  const toIso = url.searchParams.get("to");
+  const fromTime = fromIso ? Date.parse(fromIso) : Number.NaN;
+  const toTime = toIso ? Date.parse(toIso) : Number.NaN;
+  const source = emptyPayouts ? [] : mockPayouts;
+  const payouts = source.filter((payout) => {
+    if (status && payout.status !== status) {
+      return false;
+    }
+    if (query) {
+      const refMatch = payout.payoutProviderReference?.toLowerCase().includes(query) ?? false;
+      const idMatch =
+        payout.id.toLowerCase() === query || payout.bookingId?.toLowerCase() === query;
+      if (!refMatch && !idMatch) {
+        return false;
+      }
+    }
+    const initiatedTime = Date.parse(payout.initiatedAt);
+    if (!Number.isNaN(fromTime) && initiatedTime < fromTime) {
+      return false;
+    }
+    if (!Number.isNaN(toTime) && initiatedTime > toTime) {
+      return false;
+    }
+    return true;
+  });
   const start = (page - 1) * limit;
 
   writeJson(response, 200, {
@@ -1244,12 +1286,14 @@ export async function startMockFleetOwnerAuthApi({
   stagedOnboarding = false,
   ineligibleVehicle = false,
   ownerDriver = true,
+  emptyPayouts = false,
 }: {
   readonly port?: number;
   readonly rejectedFiles?: boolean;
   readonly stagedOnboarding?: boolean;
   readonly ineligibleVehicle?: boolean;
   readonly ownerDriver?: boolean;
+  readonly emptyPayouts?: boolean;
 } = {}) {
   const requests: MockFleetOwnerAuthApi["requests"] = {
     chauffeurInvitations: [],
@@ -1331,7 +1375,7 @@ export async function startMockFleetOwnerAuthApi({
       return;
     }
 
-    if (handleDashboardPayoutsRequest(request, response, url, requests)) {
+    if (handleDashboardPayoutsRequest(request, response, url, requests, emptyPayouts)) {
       return;
     }
 

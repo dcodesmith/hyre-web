@@ -1,33 +1,51 @@
-import { z } from "zod";
-
 import { type PayoutStatus, payoutStatusSchema } from "~/api/fleet/dashboard/schema";
+import {
+  parseFleetDateRange,
+  parseFleetPage,
+  toLagosDayEndIso,
+  toLagosDayStartIso,
+  truncateFleetSearchQuery,
+} from "../fleet-list-url";
 
 export const PAYOUT_PAGE_SIZE = 20;
 
 export type FleetPayoutsView = {
-  readonly page: number;
+  readonly q: string;
   readonly status: PayoutStatus | null;
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly page: number;
 };
 
 export function parseFleetPayoutsView(searchParams: URLSearchParams): FleetPayoutsView {
+  const q = truncateFleetSearchQuery(searchParams.get("q") ?? "");
   const parsedStatus = payoutStatusSchema.safeParse(searchParams.get("status"));
+  const { from, to } = parseFleetDateRange(searchParams);
 
   return {
-    page: z.coerce
-      .number()
-      .int()
-      .positive()
-      .catch(1)
-      .parse(searchParams.get("page") ?? 1),
+    q,
     status: parsedStatus.success ? parsedStatus.data : null,
+    from,
+    to,
+    page: parseFleetPage(searchParams.get("page")),
   };
 }
 
 export function serializeFleetPayoutsView(view: FleetPayoutsView) {
   const searchParams = new URLSearchParams();
+  const query = truncateFleetSearchQuery(view.q);
 
+  if (query.length > 0) {
+    searchParams.set("q", query);
+  }
   if (view.status) {
     searchParams.set("status", view.status);
+  }
+  if (view.from) {
+    searchParams.set("from", view.from);
+  }
+  if (view.to) {
+    searchParams.set("to", view.to);
   }
   if (view.page > 1) {
     searchParams.set("page", String(view.page));
@@ -47,10 +65,24 @@ export function toApiPayoutSearchParams(view: FleetPayoutsView) {
     page: String(view.page),
     limit: String(PAYOUT_PAGE_SIZE),
   });
+  const query = truncateFleetSearchQuery(view.q).trim();
 
+  if (query.length > 0) {
+    searchParams.set("q", query);
+  }
   if (view.status) {
     searchParams.set("status", view.status);
   }
+  if (view.from) {
+    searchParams.set("from", toLagosDayStartIso(view.from));
+  }
+  if (view.to) {
+    searchParams.set("to", toLagosDayEndIso(view.to));
+  }
 
   return searchParams;
+}
+
+export function hasActivePayoutFilters(view: FleetPayoutsView) {
+  return view.q.trim().length > 0 || view.status !== null || view.from !== null || view.to !== null;
 }

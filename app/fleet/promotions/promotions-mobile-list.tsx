@@ -1,34 +1,27 @@
-import { CalendarIcon, CarIcon, EllipsisVerticalIcon, FilterIcon, XIcon } from "lucide-react";
+import { CalendarIcon, CarIcon, EllipsisVerticalIcon } from "lucide-react";
 import type { FleetOwnerPromotion } from "~/api/fleet/promotions/schema";
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { MAX_SEARCH_QUERY_LENGTH } from "../fleet-list-url";
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "~/components/ui/sheet";
+  FleetDateRangeFilter,
+  FleetMobileFilterSheet,
+  FleetPaginationFooter,
+  FleetStatusFilter,
+  type FleetStatusOption,
+} from "../fleet-table-controls";
 import {
   formatPromotionCarLabel,
   formatPromotionDateRange,
   getPromotionStatus,
   getPromotionTitle,
+  type PromotionStatus,
 } from "./promotion";
 import { PromotionStatusBadge } from "./promotion-status-badge";
-import {
-  PromotionDateRangeFilter,
-  PromotionStatusFilter,
-  PromotionsPaginationFooter,
-} from "./promotions-filters";
-import { MAX_PROMOTION_SEARCH_LENGTH, type PromotionsView } from "./promotions-url";
+import type { PromotionsView } from "./promotions-url";
 
 type PromotionsMobileListProps = {
   readonly activeSheetFilterCount: number;
@@ -44,6 +37,7 @@ type PromotionsMobileListProps = {
   readonly pageIndex: number;
   readonly pageSize: number;
   readonly promotions: readonly FleetOwnerPromotion[];
+  readonly statusOptions: readonly FleetStatusOption<PromotionStatus>[];
   readonly totalFiltered: number;
   readonly view: PromotionsView;
 };
@@ -62,6 +56,7 @@ export function PromotionsMobileList({
   pageIndex,
   pageSize,
   promotions,
+  statusOptions,
   totalFiltered,
   view,
 }: PromotionsMobileListProps) {
@@ -75,7 +70,7 @@ export function PromotionsMobileList({
           <Input
             id="mobile-promotions-search"
             type="search"
-            maxLength={MAX_PROMOTION_SEARCH_LENGTH}
+            maxLength={MAX_SEARCH_QUERY_LENGTH}
             value={view.q}
             onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
             placeholder="Search..."
@@ -83,84 +78,28 @@ export function PromotionsMobileList({
           />
         </div>
 
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="relative h-10 w-12 shrink-0 rounded-sm px-0"
-              aria-label="Filter promotions"
-            >
-              <FilterIcon className="size-4" aria-hidden="true" />
-              {activeSheetFilterCount > 0 ? (
-                <Badge className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full p-0 text-[10px]">
-                  {activeSheetFilterCount}
-                </Badge>
-              ) : null}
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="bottom"
-            showCloseButton={false}
-            className="max-h-[90svh] gap-0 overflow-y-auto rounded-t-2xl px-5 py-8"
-          >
-            <SheetHeader className="flex-row items-start justify-between gap-4 p-0">
-              <div>
-                <SheetTitle className="text-xl leading-7 font-semibold">
-                  Filter promotions
-                </SheetTitle>
-                <SheetDescription className="sr-only">
-                  Filter promotions by status or active date range.
-                </SheetDescription>
-              </div>
-              <SheetClose asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="size-8 shrink-0 rounded-full"
-                >
-                  <XIcon className="size-4" aria-hidden="true" />
-                  <span className="sr-only">Close</span>
-                </Button>
-              </SheetClose>
-            </SheetHeader>
-            <div className="mt-6 space-y-5">
-              <Field>
-                <FieldLabel>Status</FieldLabel>
-                <PromotionStatusFilter
-                  status={view.status}
-                  onChange={(status) => onUpdateView({ ...view, status, page: 1 })}
-                />
-              </Field>
-              <PromotionDateRangeFilter
-                inline
-                from={view.from}
-                to={view.to}
-                onSelectRange={(from, to) => onUpdateView({ ...view, from, to, page: 1 })}
-              />
-            </div>
-            <SheetFooter className="mt-8 flex-row gap-3 p-0">
-              {activeSheetFilterCount > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-12 flex-1 rounded-md"
-                  onClick={() =>
-                    onUpdateView({ ...view, status: null, from: null, to: null, page: 1 })
-                  }
-                >
-                  Clear all
-                </Button>
-              ) : null}
-              <SheetClose asChild>
-                <Button type="button" className="h-12 flex-1 rounded-md">
-                  Done
-                </Button>
-              </SheetClose>
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
+        <FleetMobileFilterSheet
+          activeFilterCount={activeSheetFilterCount}
+          ariaLabel="Filter promotions"
+          title="Filter promotions"
+          description="Filter promotions by status or active date range."
+          onClear={() => onUpdateView({ ...view, status: null, from: null, to: null, page: 1 })}
+        >
+          <Field>
+            <FieldLabel>Status</FieldLabel>
+            <FleetStatusFilter
+              options={statusOptions}
+              status={view.status}
+              onChange={(status) => onUpdateView({ ...view, status, page: 1 })}
+            />
+          </Field>
+          <FleetDateRangeFilter
+            inline
+            from={view.from}
+            to={view.to}
+            onSelectRange={(from, to) => onUpdateView({ ...view, from, to, page: 1 })}
+          />
+        </FleetMobileFilterSheet>
       </div>
 
       {promotions.length > 0 ? (
@@ -222,7 +161,7 @@ export function PromotionsMobileList({
         </Card>
       )}
 
-      <PromotionsPaginationFooter
+      <FleetPaginationFooter
         canNext={canNext}
         canPrevious={canPrevious}
         onNext={onNext}
@@ -230,7 +169,7 @@ export function PromotionsMobileList({
         pageIndex={pageIndex}
         pageSize={pageSize}
         rowCount={promotions.length}
-        totalFiltered={totalFiltered}
+        totalCount={totalFiltered}
       />
     </div>
   );
