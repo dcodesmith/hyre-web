@@ -48,9 +48,7 @@ export function getPayoutDisplayAmount(
   return payout.amountToPay;
 }
 
-export function getPayoutTransactionType() {
-  return "Bank transfer";
-}
+export const PAYOUT_TRANSACTION_TYPE = "Bank transfer";
 
 export function formatPayoutReference(reference: string | null) {
   const trimmed = reference?.trim();

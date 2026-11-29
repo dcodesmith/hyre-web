@@ -5,6 +5,7 @@ import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { formatCurrency } from "~/money/currency";
+import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetMobileFilterSheet,
@@ -18,7 +19,7 @@ import {
   getPayoutDisplayAmount,
 } from "./payout";
 import { PAYOUT_STATUS_OPTIONS, PayoutStatusBadge } from "./payout-status-badge";
-import { type FleetPayoutsView, MAX_PAYOUT_SEARCH_LENGTH, PAYOUT_PAGE_SIZE } from "./payouts-url";
+import { type FleetPayoutsView, PAYOUT_PAGE_SIZE } from "./payouts-url";
 
 type PayoutsMobileListProps = {
   readonly activeSheetFilterCount: number;
@@ -28,11 +29,9 @@ type PayoutsMobileListProps = {
   readonly onClearFilters: () => void;
   readonly onNext: () => void;
   readonly onPrevious: () => void;
-  readonly onSearchChange: (value: string) => void;
   readonly onSelectPayout: (payout: FleetPayoutRow, trigger: HTMLElement) => void;
   readonly onUpdateView: (nextView: FleetPayoutsView) => void;
   readonly payouts: readonly FleetPayoutRow[];
-  readonly searchValue: string;
   readonly total: number;
   readonly view: FleetPayoutsView;
 };
@@ -45,11 +44,9 @@ export function PayoutsMobileList({
   onClearFilters,
   onNext,
   onPrevious,
-  onSearchChange,
   onSelectPayout,
   onUpdateView,
   payouts,
-  searchValue,
   total,
   view,
 }: PayoutsMobileListProps) {
@@ -70,9 +67,9 @@ export function PayoutsMobileList({
           <Input
             id="mobile-payouts-search"
             type="search"
-            maxLength={MAX_PAYOUT_SEARCH_LENGTH}
-            value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
+            maxLength={MAX_FLEET_SEARCH_LENGTH}
+            value={view.q}
+            onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
             placeholder="Search..."
             className="h-10 rounded-sm px-3"
           />

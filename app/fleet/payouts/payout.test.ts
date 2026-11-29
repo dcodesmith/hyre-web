@@ -3,7 +3,7 @@ import {
   formatPayoutDateTime,
   formatPayoutReference,
   getPayoutDisplayAmount,
-  getPayoutTransactionType,
+  PAYOUT_TRANSACTION_TYPE,
 } from "./payout";
 
 describe("payout helpers", () => {
@@ -32,6 +32,6 @@ describe("payout helpers", () => {
     expect(formatPayoutReference("FDG4RUUQU78919")).toBe("FDG4RUUQU78919");
     expect(formatPayoutReference("  ")).toBe("—");
     expect(formatPayoutReference(null)).toBe("—");
-    expect(getPayoutTransactionType()).toBe("Bank transfer");
+    expect(PAYOUT_TRANSACTION_TYPE).toBe("Bank transfer");
   });
 });

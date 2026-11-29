@@ -5,6 +5,7 @@ import { Card, CardContent } from "~/components/ui/card";
 import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetMobileFilterSheet,
@@ -20,7 +21,7 @@ import {
   type PromotionStatus,
 } from "./promotion";
 import { PromotionStatusBadge } from "./promotion-status-badge";
-import { MAX_PROMOTION_SEARCH_LENGTH, type PromotionsView } from "./promotions-url";
+import type { PromotionsView } from "./promotions-url";
 
 type PromotionsMobileListProps = {
   readonly activeSheetFilterCount: number;
@@ -69,7 +70,7 @@ export function PromotionsMobileList({
           <Input
             id="mobile-promotions-search"
             type="search"
-            maxLength={MAX_PROMOTION_SEARCH_LENGTH}
+            maxLength={MAX_FLEET_SEARCH_LENGTH}
             value={view.q}
             onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
             placeholder="Search..."

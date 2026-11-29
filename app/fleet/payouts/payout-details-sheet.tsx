@@ -7,7 +7,7 @@ import {
   formatPayoutDateTime,
   formatPayoutReference,
   getPayoutDisplayAmount,
-  getPayoutTransactionType,
+  PAYOUT_TRANSACTION_TYPE,
 } from "./payout";
 import { PayoutStatusBadge } from "./payout-status-badge";
 
@@ -37,7 +37,7 @@ function PayoutDetailsContent({ payout }: { readonly payout: FleetPayoutRow }) {
           label="Transaction reference"
           value={<span title={payout.payoutProviderReference ?? undefined}>{reference}</span>}
         />
-        <FleetDetailRow label="Transaction type" value={getPayoutTransactionType()} />
+        <FleetDetailRow label="Transaction type" value={PAYOUT_TRANSACTION_TYPE} />
         <FleetDetailRow
           label="Transaction status"
           value={<PayoutStatusBadge status={payout.status} />}

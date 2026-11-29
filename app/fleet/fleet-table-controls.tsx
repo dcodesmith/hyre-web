@@ -195,11 +195,11 @@ export function FleetPaginationFooter({
   readonly rowCount: number;
   readonly totalCount: number;
 }) {
-  const start = totalCount === 0 ? 0 : pageIndex * pageSize + 1;
-  const end = totalCount === 0 ? 0 : start + rowCount - 1;
+  const start = rowCount === 0 ? 0 : pageIndex * pageSize + 1;
+  const end = rowCount === 0 ? 0 : start + rowCount - 1;
   const summaryLabel =
-    totalCount <= pageSize
-      ? `Showing ${totalCount} of ${totalCount}`
+    rowCount === 0 || totalCount <= pageSize
+      ? `Showing ${rowCount} of ${totalCount}`
       : `Showing ${start}–${end} of ${totalCount}`;
 
   return (

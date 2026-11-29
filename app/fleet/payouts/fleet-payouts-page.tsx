@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigation, useSearchParams } from "react-router";
 import { FleetEmptyCard } from "../fleet-empty-card";
+import { truncateFleetSearchQuery } from "../fleet-list-url";
 import type { FleetPayoutRow, FleetPayoutSummaryView } from "./payout";
 import { PayoutDetailsSheet } from "./payout-details-sheet";
 import { PayoutSummaryCards } from "./payout-summary-cards";
@@ -22,32 +23,28 @@ export function FleetPayoutsPage({ payouts, summary, total, view }: FleetPayouts
   const [, setSearchParams] = useSearchParams();
   const navigation = useNavigation();
   const [selectedPayoutId, setSelectedPayoutId] = useState<string | null>(null);
-  const [searchValue, setSearchValue] = useState(view.q);
-  const [syncedQuery, setSyncedQuery] = useState(view.q);
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
 
-  if (syncedQuery !== view.q) {
-    setSyncedQuery(view.q);
-    setSearchValue(view.q);
+  if (searchDraft !== null && searchDraft === view.q) {
+    setSearchDraft(null);
   }
 
+  const activeView = searchDraft === null ? view : { ...view, q: searchDraft };
   const isPending = navigation.state !== "idle";
-  const hasAnyFilter = hasActivePayoutFilters(view);
+  const hasAnyFilter = hasActivePayoutFilters(activeView);
   const selectedPayout =
     selectedPayoutId === null
       ? null
       : (payouts.find((payout) => payout.id === selectedPayoutId) ?? null);
 
   const updateView = (nextView: FleetPayoutsView) => {
+    const nextQuery = truncateFleetSearchQuery(nextView.q);
+    setSearchDraft(nextQuery === view.q ? null : nextQuery);
     setSearchParams(serializeFleetPayoutsView(nextView), {
       replace: true,
       preventScrollReset: true,
     });
-  };
-
-  const handleSearchChange = (value: string) => {
-    setSearchValue(value);
-    updateView({ ...view, q: value, page: 1 });
   };
 
   const handleSelectPayout = useCallback((payout: FleetPayoutRow, trigger: HTMLElement) => {
@@ -56,7 +53,6 @@ export function FleetPayoutsPage({ payouts, summary, total, view }: FleetPayouts
   }, []);
 
   const clearFilters = () => {
-    setSearchValue("");
     updateView({
       q: "",
       status: null,
@@ -86,13 +82,11 @@ export function FleetPayoutsPage({ payouts, summary, total, view }: FleetPayouts
         <PayoutsTable
           hasAnyFilter={hasAnyFilter}
           onClearFilters={clearFilters}
-          onSearchChange={handleSearchChange}
           onSelectPayout={handleSelectPayout}
           onUpdateView={updateView}
           payouts={payouts}
-          searchValue={searchValue}
           total={total}
-          view={view}
+          view={activeView}
         />
       ) : (
         <div className="space-y-4">

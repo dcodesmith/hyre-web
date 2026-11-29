@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetPaginationFooter,
@@ -39,11 +40,7 @@ import {
 } from "./promotion";
 import { getPromotionStatusLabel, PromotionStatusBadge } from "./promotion-status-badge";
 import { PromotionsMobileList } from "./promotions-mobile-list";
-import {
-  MAX_PROMOTION_SEARCH_LENGTH,
-  PROMOTIONS_PAGE_SIZE,
-  type PromotionsView,
-} from "./promotions-url";
+import { PROMOTIONS_PAGE_SIZE, type PromotionsView } from "./promotions-url";
 
 const PROMOTION_STATUS_OPTIONS = PROMOTION_STATUSES.map((status) => ({
   value: status,
@@ -208,7 +205,7 @@ export function PromotionsTable({
               <Input
                 id="desktop-promotions-search"
                 type="search"
-                maxLength={MAX_PROMOTION_SEARCH_LENGTH}
+                maxLength={MAX_FLEET_SEARCH_LENGTH}
                 value={view.q}
                 onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
                 placeholder="Search..."

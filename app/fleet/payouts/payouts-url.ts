@@ -1,6 +1,5 @@
 import { type PayoutStatus, payoutStatusSchema } from "~/api/fleet/dashboard/schema";
 import {
-  MAX_FLEET_SEARCH_LENGTH,
   parseFleetDateRange,
   parseFleetPage,
   toLagosDayEndIso,
@@ -9,7 +8,6 @@ import {
 } from "../fleet-list-url";
 
 export const PAYOUT_PAGE_SIZE = 20;
-export const MAX_PAYOUT_SEARCH_LENGTH = MAX_FLEET_SEARCH_LENGTH;
 
 export type FleetPayoutsView = {
   readonly q: string;

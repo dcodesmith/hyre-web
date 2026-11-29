@@ -1,15 +1,9 @@
 import { z } from "zod";
-import {
-  MAX_FLEET_SEARCH_LENGTH,
-  parseFleetDateRange,
-  parseFleetPage,
-  truncateFleetSearchQuery,
-} from "../fleet-list-url";
+import { parseFleetDateRange, parseFleetPage, truncateFleetSearchQuery } from "../fleet-list-url";
 import { PROMOTION_STATUSES, type PromotionStatus } from "./promotion";
 
 const statusSchema = z.enum(PROMOTION_STATUSES);
 
-export const MAX_PROMOTION_SEARCH_LENGTH = MAX_FLEET_SEARCH_LENGTH;
 export const PROMOTIONS_PAGE_SIZE = 10;
 
 export type PromotionsView = {

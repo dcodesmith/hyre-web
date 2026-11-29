@@ -142,9 +142,12 @@ test("lists, filters, searches, and inspects fleet-owner payouts", async ({ cont
       .poll(() => api.requests.payoutQueries.at(-1))
       .toEqual({ page: "1", limit: "20", q: "provider-21", status: "PAID_OUT" });
 
-    // Out-of-bounds page clamps cleanly
+    // Out-of-bounds page and inverted date range normalize cleanly
     await page.goto("/fleet-owner/payout-transactions?status=PAID_OUT&page=99");
     await expect(page).toHaveURL("/fleet-owner/payout-transactions?status=PAID_OUT");
+    await page.goto("/fleet-owner/payout-transactions?from=2026-08-20&to=2026-08-10");
+    await expect(page).toHaveURL("/fleet-owner/payout-transactions?from=2026-08-20&to=2026-08-20");
+    await page.goto("/fleet-owner/payout-transactions?status=PAID_OUT");
 
     // Clear status back to All statuses
     if (isDesktopViewport(page)) {

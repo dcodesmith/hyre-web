@@ -20,10 +20,6 @@ export const PAYOUT_STATUS_OPTIONS: readonly FleetStatusOption<PayoutStatus>[] =
     label: payoutStatusConfig[status].label,
   }));
 
-export function getPayoutStatusLabel(status: PayoutStatus) {
-  return payoutStatusConfig[status].label;
-}
-
 export function PayoutStatusBadge({ status }: { readonly status: PayoutStatus }) {
   const config = payoutStatusConfig[status];
 

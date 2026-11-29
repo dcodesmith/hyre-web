@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { formatCurrency } from "~/money/currency";
+import { MAX_FLEET_SEARCH_LENGTH } from "../fleet-list-url";
 import {
   FleetDateRangeFilter,
   FleetPaginationFooter,
@@ -24,11 +25,11 @@ import {
   formatPayoutDateTime,
   formatPayoutReference,
   getPayoutDisplayAmount,
-  getPayoutTransactionType,
+  PAYOUT_TRANSACTION_TYPE,
 } from "./payout";
 import { PAYOUT_STATUS_OPTIONS, PayoutStatusBadge } from "./payout-status-badge";
 import { PayoutsMobileList } from "./payouts-mobile-list";
-import { type FleetPayoutsView, MAX_PAYOUT_SEARCH_LENGTH, PAYOUT_PAGE_SIZE } from "./payouts-url";
+import { type FleetPayoutsView, PAYOUT_PAGE_SIZE } from "./payouts-url";
 
 const payoutsTableFeatures = tableFeatures({});
 
@@ -37,11 +38,9 @@ type PayoutsTableFeatures = typeof payoutsTableFeatures;
 type PayoutsTableProps = {
   readonly hasAnyFilter: boolean;
   readonly onClearFilters: () => void;
-  readonly onSearchChange: (value: string) => void;
   readonly onSelectPayout: (payout: FleetPayoutRow, trigger: HTMLElement) => void;
   readonly onUpdateView: (nextView: FleetPayoutsView) => void;
   readonly payouts: FleetPayoutRow[];
-  readonly searchValue: string;
   readonly total: number;
   readonly view: FleetPayoutsView;
 };
@@ -49,11 +48,9 @@ type PayoutsTableProps = {
 export function PayoutsTable({
   hasAnyFilter,
   onClearFilters,
-  onSearchChange,
   onSelectPayout,
   onUpdateView,
   payouts,
-  searchValue,
   total,
   view,
 }: PayoutsTableProps) {
@@ -95,7 +92,7 @@ export function PayoutsTable({
       {
         id: "type",
         header: "Transaction type",
-        cell: () => <span className="text-foreground">{getPayoutTransactionType()}</span>,
+        cell: () => <span className="text-foreground">{PAYOUT_TRANSACTION_TYPE}</span>,
       },
       {
         id: "status",
@@ -160,11 +157,9 @@ export function PayoutsTable({
         onClearFilters={onClearFilters}
         onNext={handleNext}
         onPrevious={handlePrevious}
-        onSearchChange={onSearchChange}
         onSelectPayout={onSelectPayout}
         onUpdateView={onUpdateView}
         payouts={payouts}
-        searchValue={searchValue}
         total={total}
         view={view}
       />
@@ -186,9 +181,9 @@ export function PayoutsTable({
               <Input
                 id="desktop-payouts-search"
                 type="search"
-                maxLength={MAX_PAYOUT_SEARCH_LENGTH}
-                value={searchValue}
-                onChange={(event) => onSearchChange(event.target.value)}
+                maxLength={MAX_FLEET_SEARCH_LENGTH}
+                value={view.q}
+                onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
                 placeholder="Search..."
                 className="h-10 rounded-sm px-3"
               />
