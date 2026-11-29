@@ -34,14 +34,18 @@ export default function FleetVisualLayout() {
           user={{ email: "owner@example.com", name: "Ada Lovelace" }}
         />
         <SidebarInset>
-          <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background transition-[width,height] ease-linear md:h-[126px] md:border-gray-200 md:bg-gray-100">
-            <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
+          <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background transition-[width,height] ease-linear md:h-[70px]">
+            <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-8">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mx-2 data-[orientation=vertical]:h-4" />
               <h1 className="text-base font-medium">{visualFleetTitle(location.pathname)}</h1>
             </div>
           </header>
-          <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 bg-background p-4 sm:p-6 md:bg-muted/30 md:p-8"
+          >
             <Outlet />
           </main>
         </SidebarInset>
