@@ -15,8 +15,9 @@ import {
   updateChauffeurFormSchema,
 } from "~/fleet/chauffeurs/chauffeur-form-schema";
 import {
-  chauffeurPagePath,
-  parseChauffeursPage,
+  fleetChauffeursPath,
+  parseFleetChauffeursView,
+  serializeFleetChauffeursView,
   toApiChauffeurSearchParams,
 } from "~/fleet/chauffeurs/chauffeurs-url";
 import { FleetChauffeursPage } from "~/fleet/chauffeurs/fleet-chauffeurs-page";
@@ -43,25 +44,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     throw redirect("/fleet-owner", { headers: NO_STORE });
   }
 
-  const page = parseChauffeursPage(new URL(request.url).searchParams);
+  const view = parseFleetChauffeursView(new URL(request.url).searchParams);
   const response = await getFleetOwnerChauffeurs({
     request,
-    searchParams: toApiChauffeurSearchParams(page),
+    searchParams: toApiChauffeurSearchParams(view),
   });
   const totalPages = Math.max(1, response.data.meta.totalPages);
 
-  if (page > totalPages) {
-    throw redirect(chauffeurPagePath(totalPages), { headers: NO_STORE });
+  if (view.page > totalPages) {
+    throw redirect(fleetChauffeursPath({ ...view, page: totalPages }), { headers: NO_STORE });
   }
 
   return {
     chauffeurs: response.data.items,
-    complianceRequirements: response.data.complianceRequirements,
     idempotencyKey: crypto.randomUUID(),
     isOwnerDriver: context.get(fleetOwnerContext).onboarding.isOwnerDriver === true,
-    page,
     total: response.data.meta.total,
-    totalPages: response.data.meta.totalPages,
+    totalPages,
+    view,
   };
 }
 
@@ -215,7 +215,8 @@ export function shouldRevalidate({
     !formMethod &&
     currentUrl.pathname === nextUrl.pathname &&
     currentUrl.search !== nextUrl.search &&
-    currentUrl.searchParams.get("page") === nextUrl.searchParams.get("page")
+    serializeFleetChauffeursView(parseFleetChauffeursView(currentUrl.searchParams)).toString() ===
+      serializeFleetChauffeursView(parseFleetChauffeursView(nextUrl.searchParams)).toString()
   ) {
     return false;
   }

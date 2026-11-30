@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 
 import type { FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
+import { parseFleetChauffeursView } from "~/fleet/chauffeurs/chauffeurs-url";
 import { FleetChauffeursPage } from "~/fleet/chauffeurs/fleet-chauffeurs-page";
 
 const IDEMPOTENCY_KEY = "11111111-1111-4111-8111-111111111111";
@@ -50,27 +51,21 @@ const fixtureChauffeurs = [
   },
 ] satisfies FleetOwnerChauffeur[];
 
-const complianceRequirements = [
-  { type: "LASDRI", label: "LASDRI card", required: false },
-  { type: "LASRRA", label: "LASRRA card", required: false },
-  { type: "DRIVER_BADGE", label: "Lagos driver badge", required: false },
-] as const;
-
 export default function FleetChauffeursFixture() {
   const [searchParams] = useSearchParams();
   const state = searchParams.get("state");
   const isOwnerDriver = state === "owner-driver";
+  const view = parseFleetChauffeursView(searchParams);
   const chauffeurs = state === "empty" || isOwnerDriver ? [] : fixtureChauffeurs;
 
   return (
     <FleetChauffeursPage
       chauffeurs={chauffeurs}
-      complianceRequirements={complianceRequirements}
       idempotencyKey={IDEMPOTENCY_KEY}
       isOwnerDriver={isOwnerDriver}
-      page={1}
       total={chauffeurs.length}
       totalPages={1}
+      view={view}
     />
   );
 }

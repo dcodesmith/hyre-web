@@ -37,7 +37,7 @@ function chauffeurName(page: Page, name: string) {
   return page.getByText(name, { exact: true }).filter({ visible: true }).first();
 }
 
-test("lists, invites, and deactivates fleet chauffeurs", async ({ context, page }) => {
+test("lists, filters, invites, and deactivates fleet chauffeurs", async ({ context, page }) => {
   const api = await startMockFleetOwnerAuthApi({ ownerDriver: false });
 
   try {
@@ -47,13 +47,29 @@ test("lists, invites, and deactivates fleet chauffeurs", async ({ context, page 
     await expect(visibleText(page, "Showing 1–20 of 21")).toBeVisible();
     await expect(chauffeurName(page, "Bola Adebayo")).toBeVisible();
 
-    if ((page.viewportSize()?.width ?? 0) >= TABLE_MIN_WIDTH) {
+    const isDesktop = (page.viewportSize()?.width ?? 0) >= TABLE_MIN_WIDTH;
+    if (isDesktop) {
       await expect(page.getByRole("table")).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "Chauffeur" })).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Phone number" })).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Invitation date" })).toBeVisible();
     } else {
       await expect(page.getByRole("table")).toHaveCount(0);
-      await expect(visibleText(page, "+2348010000001")).toBeVisible();
+      await expect(visibleText(page, "chauffeur1@example.com")).toBeVisible();
     }
+
+    // Search filters chauffeurs and clears back to the full list
+    const searchInput = page.getByRole("searchbox", { name: "Search chauffeurs" }).filter({
+      visible: true,
+    });
+    await searchInput.fill("Bola");
+    await expect(page).toHaveURL("/fleet-owner/chauffeurs?q=Bola");
+    await expect(visibleText(page, "Showing 1 of 1")).toBeVisible();
+    await expect(chauffeurName(page, "Bola Adebayo")).toBeVisible();
+
+    await searchInput.fill("");
+    await expect(page).toHaveURL("/fleet-owner/chauffeurs");
+    await expect(visibleText(page, "Showing 1–20 of 21")).toBeVisible();
 
     await page.getByRole("button", { name: "Next" }).filter({ visible: true }).click();
     await expect(page).toHaveURL("/fleet-owner/chauffeurs?page=2");
@@ -63,10 +79,9 @@ test("lists, invites, and deactivates fleet chauffeurs", async ({ context, page 
     await expect(page).toHaveURL("/fleet-owner/chauffeurs?page=2");
 
     await page.goto("/fleet-owner/chauffeurs");
-    const expiredBadge =
-      (page.viewportSize()?.width ?? 0) >= TABLE_MIN_WIDTH
-        ? page.getByRole("table").getByText("Invite expired")
-        : visibleText(page, "Invite expired").first();
+    const expiredBadge = isDesktop
+      ? page.getByRole("table").getByText("Invite expired")
+      : visibleText(page, "Invite expired").first();
     await expect(expiredBadge).toBeVisible();
     await expect(page.getByText("Identity verified")).toHaveCount(0);
 
@@ -77,6 +92,9 @@ test("lists, invites, and deactivates fleet chauffeurs", async ({ context, page 
       .click();
     const expiredDialog = page.getByRole("dialog", { name: "Chauffeur details" });
     await expect(expiredDialog).toBeVisible();
+    await expect(expiredDialog.getByText("First name", { exact: true })).toBeVisible();
+    await expect(expiredDialog.getByText("Last name", { exact: true })).toBeVisible();
+    await expect(expiredDialog.getByText("Invitation date", { exact: true })).toBeVisible();
     await expiredDialog.getByRole("button", { name: "Re-invite" }).click();
     await expect
       .poll(() => api.requests.chauffeurInvitations.at(-1))
@@ -120,6 +138,7 @@ test("lists, invites, and deactivates fleet chauffeurs", async ({ context, page 
     await detailsTrigger.click();
     const detailsDialog = page.getByRole("dialog", { name: "Chauffeur details" });
     await expect(detailsDialog).toBeVisible();
+    await expect(detailsDialog.getByText("Active", { exact: true })).toBeVisible();
     await detailsDialog.getByRole("button", { name: "Deactivate" }).click();
     const confirmDialog = page.getByRole("alertdialog", { name: "Deactivate Bola Adebayo?" });
     await expect(confirmDialog).toBeVisible();

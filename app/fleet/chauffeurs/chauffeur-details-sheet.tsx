@@ -29,6 +29,14 @@ export function formatChauffeurInvitedDate(value: string) {
   return invitedDateFormatter.format(new Date(value));
 }
 
+function formatChauffeurDetailsDate(value: string) {
+  const parts = invitedDateFormatter.formatToParts(new Date(value));
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  return day && month && year ? `${day} ${month}, ${year}` : formatChauffeurInvitedDate(value);
+}
+
 type ChauffeurDetailsSheetProps = {
   readonly chauffeur: FleetOwnerChauffeur | null;
   readonly onCloseAutoFocus?: (event: Event) => void;
@@ -158,15 +166,20 @@ function ChauffeurStatusAction({ chauffeur }: { readonly chauffeur: FleetOwnerCh
 
 function ChauffeurDetailsContent({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
   return (
-    <div className="mt-8 flex flex-col gap-14">
+    <div className="mt-4 flex flex-col gap-14 md:mt-6">
       <FleetDetailList>
-        <FleetDetailRow label="Name" value={chauffeur.name} />
-        <FleetDetailRow label="Email" value={chauffeur.email} valueClassName="break-all" />
-        <FleetDetailRow label="Phone" value={chauffeur.phoneNumber} valueClassName="tabular-nums" />
+        <FleetDetailRow label="First name" value={chauffeur.firstName} />
+        <FleetDetailRow label="Last name" value={chauffeur.lastName} />
+        <FleetDetailRow label="Email address" value={chauffeur.email} valueClassName="break-all" />
+        <FleetDetailRow
+          label="Phone number"
+          value={chauffeur.phoneNumber}
+          valueClassName="tabular-nums"
+        />
         <FleetDetailRow label="Status" value={<ChauffeurStatusBadge chauffeur={chauffeur} />} />
         <FleetDetailRow
-          label="Date invited"
-          value={formatChauffeurInvitedDate(chauffeur.invitedAt)}
+          label="Invitation date"
+          value={formatChauffeurDetailsDate(chauffeur.invitedAt)}
           valueClassName="tabular-nums"
         />
       </FleetDetailList>

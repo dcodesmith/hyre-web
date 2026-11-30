@@ -1,40 +1,42 @@
-import { CheckCircle2Icon, PlusIcon, UserRoundIcon } from "lucide-react";
+import { PlusIcon, UserRoundIcon } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useNavigation } from "react-router";
+import { Link, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
 import type { FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { FleetEmptyCard } from "../fleet-empty-card";
+import { truncateFleetSearchQuery } from "../fleet-list-url";
 import { ChauffeurDetailsSheet } from "./chauffeur-details-sheet";
 import type { ChauffeurActionData } from "./chauffeur-form-schema";
 import { ChauffeurList } from "./chauffeur-list";
-import { chauffeurPagePath } from "./chauffeurs-url";
+import {
+  type FleetChauffeursView,
+  fleetChauffeursPath,
+  hasActiveChauffeurFilters,
+  serializeFleetChauffeursView,
+} from "./chauffeurs-url";
 import { InviteChauffeurSheet } from "./invite-chauffeur-sheet";
 
 type FleetChauffeursPageProps = {
   readonly actionData?: ChauffeurActionData;
   readonly chauffeurs: FleetOwnerChauffeur[];
-  readonly complianceRequirements: ReadonlyArray<{
-    readonly label: string;
-    readonly required: boolean;
-  }>;
   readonly idempotencyKey: string;
   readonly isOwnerDriver: boolean;
-  readonly page: number;
   readonly total: number;
   readonly totalPages: number;
+  readonly view: FleetChauffeursView;
 };
 
 export function FleetChauffeursPage({
   actionData,
   chauffeurs,
-  complianceRequirements,
   idempotencyKey,
   isOwnerDriver,
-  page,
   total,
   totalPages,
+  view,
 }: FleetChauffeursPageProps) {
+  const [, setSearchParams] = useSearchParams();
   const navigation = useNavigation();
   const location = useLocation();
   const navigate = useNavigate();
@@ -42,11 +44,18 @@ export function FleetChauffeursPage({
     readonly id: string;
     readonly email: string;
   } | null>(null);
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const inviteTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
 
+  if (searchDraft !== null && searchDraft === view.q) {
+    setSearchDraft(null);
+  }
+
+  const activeView = searchDraft === null ? view : { ...view, q: searchDraft };
+  const hasAnyFilter = hasActiveChauffeurFilters(activeView);
   const inviteOpen = !isOwnerDriver && new URLSearchParams(location.search).get("invite") === "1";
-  const invitePath = page > 1 ? `?page=${page}&invite=1` : "?invite=1";
+  const invitePath = fleetChauffeursPath(activeView, { invite: true });
   const pending = navigation.state !== "idle";
   const selectedChauffeur =
     selectedChauffeurRef === null
@@ -54,7 +63,25 @@ export function FleetChauffeursPage({
       : (chauffeurs.find((chauffeur) => chauffeur.id === selectedChauffeurRef.id) ??
         chauffeurs.find((chauffeur) => chauffeur.email === selectedChauffeurRef.email) ??
         null);
-  const optionalRequirements = complianceRequirements.filter(({ required }) => !required);
+
+  const updateView = (nextView: FleetChauffeursView) => {
+    const nextQuery = truncateFleetSearchQuery(nextView.q);
+    setSearchDraft(nextQuery === view.q ? null : nextQuery);
+    setSearchParams(serializeFleetChauffeursView(nextView), {
+      replace: true,
+      preventScrollReset: true,
+    });
+  };
+
+  const clearFilters = () => {
+    updateView({
+      q: "",
+      status: null,
+      from: null,
+      to: null,
+      page: 1,
+    });
+  };
 
   const handleSelectChauffeur = useCallback(
     (chauffeur: FleetOwnerChauffeur, trigger: HTMLElement) => {
@@ -63,10 +90,6 @@ export function FleetChauffeursPage({
     },
     [],
   );
-
-  const goToPage = (targetPage: number) => {
-    void navigate(chauffeurPagePath(targetPage), { preventScrollReset: true });
-  };
 
   return (
     <section aria-labelledby="chauffeurs-heading" aria-busy={pending} className="space-y-6">
@@ -103,37 +126,28 @@ export function FleetChauffeursPage({
         </Alert>
       ) : null}
 
-      {chauffeurs.length > 0 ? (
+      {total > 0 || hasAnyFilter ? (
         <ChauffeurList
           chauffeurs={chauffeurs}
-          onNextPage={() => goToPage(page + 1)}
-          onPreviousPage={() => goToPage(page - 1)}
+          hasAnyFilter={hasAnyFilter}
+          onClearFilters={clearFilters}
           onSelectChauffeur={handleSelectChauffeur}
-          page={page}
+          onUpdateView={updateView}
           total={total}
           totalPages={totalPages}
+          view={activeView}
         />
       ) : (
         <FleetEmptyCard
-          title="No chauffeurs yet"
+          className="min-h-[428px]"
+          title="Nothing to see yet"
           description={
             isOwnerDriver
               ? "You are currently the driver for this fleet."
-              : "Invite your first chauffeur to begin their verification."
+              : "Your chauffeurs will appear here"
           }
         />
       )}
-
-      {optionalRequirements.length > 0 ? (
-        <Alert>
-          <CheckCircle2Icon aria-hidden="true" />
-          <AlertTitle>Additional Lagos documents are optional for now</AlertTitle>
-          <AlertDescription>
-            {optionalRequirements.map(({ label }) => label).join(", ")}. We will notify you if these
-            become required.
-          </AlertDescription>
-        </Alert>
-      ) : null}
 
       <InviteChauffeurSheet
         actionData={actionData}
@@ -147,7 +161,10 @@ export function FleetChauffeursPage({
         }}
         onOpenChange={(open) => {
           if (!open) {
-            void navigate(chauffeurPagePath(page), { replace: true, preventScrollReset: true });
+            void navigate(fleetChauffeursPath(activeView), {
+              replace: true,
+              preventScrollReset: true,
+            });
           }
         }}
       />

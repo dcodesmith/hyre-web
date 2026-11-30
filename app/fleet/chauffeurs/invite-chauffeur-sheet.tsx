@@ -39,7 +39,7 @@ function InviteChauffeurForm({
   });
 
   return (
-    <Form method="post" {...getFormProps(form)} className="mt-8 flex flex-col gap-14">
+    <Form method="post" {...getFormProps(form)} className="mt-6 flex flex-col gap-14">
       <input type="hidden" name="intent" value="invite" />
       <input
         type="hidden"
@@ -48,10 +48,18 @@ function InviteChauffeurForm({
       />
 
       <div className="flex flex-col gap-6">
-        <div className="space-y-2">
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        <fieldset className="space-y-2">
+          <div className="space-y-1">
+            <legend className="text-sm leading-5 font-medium text-foreground">Full name</legend>
+            <FieldDescription id={fields.firstName.descriptionId} className="text-xs leading-4">
+              Enter the first and last name as it appears on their NIN
+            </FieldDescription>
+          </div>
+          <div className="grid grid-cols-2 items-start gap-4">
             <Field data-invalid={Boolean(fields.firstName.errors)}>
-              <FieldLabel htmlFor={fields.firstName.id}>First name</FieldLabel>
+              <FieldLabel htmlFor={fields.firstName.id} className="sr-only">
+                First name
+              </FieldLabel>
               <Input
                 {...getInputProps(fields.firstName, {
                   type: "text",
@@ -59,7 +67,7 @@ function InviteChauffeurForm({
                 })}
                 className="h-10 rounded-sm px-3"
                 autoComplete="given-name"
-                placeholder="e.g. Bola"
+                placeholder="Enter first name"
                 aria-invalid={fields.firstName.errors ? true : undefined}
               />
               <FieldError
@@ -69,7 +77,9 @@ function InviteChauffeurForm({
             </Field>
 
             <Field data-invalid={Boolean(fields.lastName.errors)}>
-              <FieldLabel htmlFor={fields.lastName.id}>Last name</FieldLabel>
+              <FieldLabel htmlFor={fields.lastName.id} className="sr-only">
+                Last name
+              </FieldLabel>
               <Input
                 {...getInputProps(fields.lastName, {
                   type: "text",
@@ -77,7 +87,7 @@ function InviteChauffeurForm({
                 })}
                 className="h-10 rounded-sm px-3"
                 autoComplete="family-name"
-                placeholder="e.g. Adebayo"
+                placeholder="Enter last name"
                 aria-invalid={fields.lastName.errors ? true : undefined}
               />
               <FieldError
@@ -86,10 +96,7 @@ function InviteChauffeurForm({
               />
             </Field>
           </div>
-          <FieldDescription id={fields.firstName.descriptionId} className="text-xs">
-            Use their first and last name as they appear on their NIN.
-          </FieldDescription>
-        </div>
+        </fieldset>
 
         <Field data-invalid={Boolean(fields.email.errors)}>
           <FieldLabel htmlFor={fields.email.id}>Email address</FieldLabel>
@@ -97,7 +104,7 @@ function InviteChauffeurForm({
             {...getInputProps(fields.email, { type: "email" })}
             className="h-10 rounded-sm px-3"
             autoComplete="email"
-            placeholder="name@example.com"
+            placeholder="Enter email address"
             spellCheck={false}
             aria-invalid={fields.email.errors ? true : undefined}
           />
@@ -117,11 +124,11 @@ function InviteChauffeurForm({
             className="h-10 rounded-sm px-3"
             autoComplete="tel"
             inputMode="tel"
-            placeholder="+2348012345678"
+            placeholder="+2348136030498"
             aria-invalid={fields.phoneNumber.errors ? true : undefined}
           />
-          <FieldDescription id={fields.phoneNumber.descriptionId} className="text-xs">
-            Use international format, including the country code.
+          <FieldDescription id={fields.phoneNumber.descriptionId} className="text-xs leading-4">
+            Phone number must begin in country code format e.g +2348234567890
           </FieldDescription>
           <FieldError
             id={fields.phoneNumber.errorId}
@@ -158,7 +165,7 @@ export function InviteChauffeurSheet({
       onOpenChange={onOpenChange}
       onCloseAutoFocus={onCloseAutoFocus}
       title="Invite a chauffeur"
-      description="They will receive a secure link to verify their phone, NIN, licence, and photo."
+      description="They will receive a secure link to verify their phone, NIN, license and photo"
       descriptionVisible
     >
       <InviteChauffeurForm actionData={actionData} idempotencyKey={idempotencyKey} />

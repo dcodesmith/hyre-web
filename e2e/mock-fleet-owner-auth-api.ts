@@ -1188,6 +1188,53 @@ async function handleFleetOwnerAuthRequest(
   return false;
 }
 
+function matchesMockChauffeurStatus(chauffeur: MockFleetChauffeur, status: string | null) {
+  if (!status) {
+    return true;
+  }
+  if (status === "ACTIVE") {
+    return chauffeur.status === "APPROVED" && chauffeur.isActive;
+  }
+  if (status === "INACTIVE") {
+    return chauffeur.status === "APPROVED" && !chauffeur.isActive;
+  }
+  if (status === "INVITED") {
+    return chauffeur.status !== "APPROVED" && !chauffeur.canReinvite;
+  }
+  if (status === "EXPIRED") {
+    return chauffeur.canReinvite;
+  }
+  return true;
+}
+
+function filterMockChauffeurs(chauffeurs: MockFleetChauffeur[], searchParams: URLSearchParams) {
+  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+  const status = searchParams.get("status");
+  const fromMs = searchParams.get("from") ? Date.parse(searchParams.get("from") ?? "") : Number.NaN;
+  const toMs = searchParams.get("to") ? Date.parse(searchParams.get("to") ?? "") : Number.NaN;
+
+  return chauffeurs.filter((chauffeur) => {
+    if (q) {
+      const haystack =
+        `${chauffeur.name} ${chauffeur.firstName} ${chauffeur.lastName} ${chauffeur.email} ${chauffeur.phoneNumber}`.toLowerCase();
+      if (!haystack.includes(q)) {
+        return false;
+      }
+    }
+    if (!matchesMockChauffeurStatus(chauffeur, status)) {
+      return false;
+    }
+    const invitedMs = Date.parse(chauffeur.invitedAt);
+    if (!Number.isNaN(fromMs) && invitedMs < fromMs) {
+      return false;
+    }
+    if (!Number.isNaN(toMs) && invitedMs > toMs) {
+      return false;
+    }
+    return true;
+  });
+}
+
 async function handleFleetChauffeursRequest(
   request: IncomingMessage,
   response: import("node:http").ServerResponse,
@@ -1211,14 +1258,15 @@ async function handleFleetChauffeursRequest(
     requests.chauffeurListQueries.push(Object.fromEntries(url.searchParams));
     const page = Number(url.searchParams.get("page") ?? 1);
     const limit = Number(url.searchParams.get("limit") ?? 20);
+    const filtered = filterMockChauffeurs(chauffeurs, url.searchParams);
     const start = (page - 1) * limit;
     writeJson(response, 200, {
-      items: chauffeurs.slice(start, start + limit),
+      items: filtered.slice(start, start + limit),
       meta: {
         page,
         limit,
-        total: chauffeurs.length,
-        totalPages: Math.ceil(chauffeurs.length / limit),
+        total: filtered.length,
+        totalPages: Math.ceil(filtered.length / limit),
       },
       complianceRequirements: [
         { type: "LASDRI", label: "LASDRI card", required: false },
