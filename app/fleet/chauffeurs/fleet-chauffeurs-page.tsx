@@ -13,6 +13,8 @@ import {
   type FleetChauffeursView,
   fleetChauffeursPath,
   hasActiveChauffeurFilters,
+  parseFleetChauffeursView,
+  resolveChauffeurPendingView,
   serializeFleetChauffeursView,
 } from "./chauffeurs-url";
 import { InviteChauffeurSheet } from "./invite-chauffeur-sheet";
@@ -53,12 +55,28 @@ export function FleetChauffeursPage({
   const [pendingView, setPendingView] = useState<FleetChauffeursView | null>(null);
   const inviteTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
+  const pendingIdentity = useRef(pendingView);
+  const sawPendingNavigation = useRef(false);
 
-  if (pendingView && sameChauffeurView(pendingView, view)) {
-    setPendingView(null);
+  if (pendingView !== pendingIdentity.current) {
+    pendingIdentity.current = pendingView;
+    sawPendingNavigation.current = false;
   }
 
-  const activeView = pendingView && !sameChauffeurView(pendingView, view) ? pendingView : view;
+  const resolvedView = resolveChauffeurPendingView({
+    loaded: view,
+    navigationIdle: navigation.state === "idle",
+    pending: pendingView,
+    requested: parseFleetChauffeursView(new URLSearchParams(location.search)),
+    sawPendingNavigation: sawPendingNavigation.current,
+  });
+  sawPendingNavigation.current = resolvedView.sawPendingNavigation;
+
+  if (pendingView !== resolvedView.pending) {
+    setPendingView(resolvedView.pending);
+  }
+
+  const activeView = resolvedView.active;
   const hasAnyFilter = hasActiveChauffeurFilters(activeView);
   const showList = total > 0 || hasAnyFilter || hasActiveChauffeurFilters(view);
   const inviteOpen = !isOwnerDriver && new URLSearchParams(location.search).get("invite") === "1";

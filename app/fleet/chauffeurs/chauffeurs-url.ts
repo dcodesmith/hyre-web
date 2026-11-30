@@ -100,3 +100,35 @@ export function toApiChauffeurSearchParams(view: FleetChauffeursView) {
 export function hasActiveChauffeurFilters(view: FleetChauffeursView) {
   return view.q.trim().length > 0 || view.status !== null || view.from !== null || view.to !== null;
 }
+
+function sameChauffeurView(left: FleetChauffeursView, right: FleetChauffeursView) {
+  return (
+    serializeFleetChauffeursView(left).toString() === serializeFleetChauffeursView(right).toString()
+  );
+}
+
+export function resolveChauffeurPendingView({
+  loaded,
+  navigationIdle,
+  pending,
+  requested,
+  sawPendingNavigation,
+}: {
+  readonly loaded: FleetChauffeursView;
+  readonly navigationIdle: boolean;
+  readonly pending: FleetChauffeursView | null;
+  readonly requested: FleetChauffeursView;
+  readonly sawPendingNavigation: boolean;
+}) {
+  const requestInFlight =
+    pending !== null && !navigationIdle && sameChauffeurView(pending, requested);
+  const sawThisNavigation = requestInFlight || sawPendingNavigation;
+  const matchesLoaded = pending !== null && sameChauffeurView(pending, loaded);
+  const settledAway = pending !== null && navigationIdle && sawThisNavigation && !matchesLoaded;
+
+  if (matchesLoaded || settledAway) {
+    return { active: loaded, pending: null, sawPendingNavigation: false };
+  }
+
+  return { active: pending ?? loaded, pending, sawPendingNavigation: sawThisNavigation };
+}

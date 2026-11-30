@@ -4,6 +4,7 @@ import {
   fleetChauffeursPath,
   hasActiveChauffeurFilters,
   parseFleetChauffeursView,
+  resolveChauffeurPendingView,
   toApiChauffeurSearchParams,
 } from "./chauffeurs-url";
 
@@ -52,5 +53,44 @@ describe("fleet chauffeurs URL state", () => {
     expect(toApiChauffeurSearchParams(filtered).toString()).toBe(
       "page=2&limit=20&q=ada&status=INVITED&from=2026-11-01T00%3A00%3A00%2B01%3A00&to=2026-11-30T23%3A59%3A59.999%2B01%3A00",
     );
+  });
+
+  it("keeps a pending page while navigating and adopts the redirected page once it settles", () => {
+    const loaded = { q: "", status: null, from: null, to: null, page: 1 } as const;
+    const requested = { ...loaded, page: 9 } as const;
+
+    expect(
+      resolveChauffeurPendingView({
+        loaded,
+        navigationIdle: true,
+        pending: requested,
+        requested: loaded,
+        sawPendingNavigation: false,
+      }),
+    ).toMatchObject({ active: requested, pending: requested, sawPendingNavigation: false });
+
+    const inFlight = resolveChauffeurPendingView({
+      loaded,
+      navigationIdle: false,
+      pending: requested,
+      requested,
+      sawPendingNavigation: false,
+    });
+    expect(inFlight).toMatchObject({
+      active: requested,
+      pending: requested,
+      sawPendingNavigation: true,
+    });
+
+    const redirected = { ...loaded, page: 2 } as const;
+    expect(
+      resolveChauffeurPendingView({
+        loaded: redirected,
+        navigationIdle: true,
+        pending: requested,
+        requested: redirected,
+        sawPendingNavigation: inFlight.sawPendingNavigation,
+      }),
+    ).toEqual({ active: redirected, pending: null, sawPendingNavigation: false });
   });
 });
