@@ -1,11 +1,8 @@
-import { cn } from "cn";
-import { useState } from "react";
-import { useFetcher } from "react-router";
-import type { ChauffeurVerificationStatus, FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
+import { CalendarIcon, EllipsisIcon, EllipsisVerticalIcon, PhoneIcon } from "lucide-react";
+import type { FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Card, CardContent } from "~/components/ui/card";
 import {
   Table,
   TableBody,
@@ -15,26 +12,10 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import type { ChauffeurActionData } from "./chauffeur-form-schema";
-
-const statusConfig: Record<
-  ChauffeurVerificationStatus,
-  { readonly label: string; readonly className: string }
-> = {
-  INVITED: { label: "Invited", className: "bg-blue-50 text-blue-700 ring-blue-600/10" },
-  CONSENTED: { label: "Consent complete", className: "bg-blue-50 text-blue-700 ring-blue-600/10" },
-  PHONE_VERIFIED: {
-    label: "Phone verified",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/10",
-  },
-  IDENTITY_VERIFIED: {
-    label: "Identity verified",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/10",
-  },
-  APPROVED: { label: "Verified", className: "bg-green-50 text-green-700 ring-green-600/10" },
-};
-
-const invitedDateFormatter = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+import { FleetPaginationFooter } from "../fleet-table-controls";
+import { formatChauffeurInvitedDate } from "./chauffeur-details-sheet";
+import { ChauffeurStatusBadge } from "./chauffeur-status-badge";
+import { CHAUFFEUR_PAGE_SIZE } from "./chauffeurs-url";
 
 function initials(name: string) {
   return name
@@ -45,177 +26,183 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function StatusBadge({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const config = statusConfig[chauffeur.status];
-  const inactive = chauffeur.status === "APPROVED" && !chauffeur.isActive;
-  const label = inactive ? "Inactive" : chauffeur.canReinvite ? "Invite expired" : config.label;
-
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "h-6 rounded-md border-none px-2.5 font-semibold ring-1 ring-inset",
-        inactive || chauffeur.canReinvite
-          ? "bg-gray-50 text-gray-700 ring-gray-600/10"
-          : config.className,
-      )}
-    >
-      {label}
-    </Badge>
-  );
-}
-
-function ChauffeurReinvite({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const fetcher = useFetcher<ChauffeurActionData>();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
-  const pending = fetcher.state !== "idle";
-  const result = fetcher.data?.intent === "invite" ? fetcher.data : undefined;
-
-  return (
-    <div className="space-y-1.5">
-      <fetcher.Form method="post">
-        <input type="hidden" name="intent" value="invite" />
-        <input type="hidden" name="reinvite" value="1" />
-        <input
-          type="hidden"
-          name="idempotencyKey"
-          value={result?.idempotencyKey ?? idempotencyKey}
-        />
-        <input type="hidden" name="firstName" value={chauffeur.firstName} />
-        <input type="hidden" name="lastName" value={chauffeur.lastName} />
-        <input type="hidden" name="email" value={chauffeur.email} />
-        <input type="hidden" name="phoneNumber" value={chauffeur.phoneNumber} />
-        <Button type="submit" variant="outline" size="sm" disabled={pending} aria-live="polite">
-          {pending ? "Sending…" : "Re-invite"}
-        </Button>
-      </fetcher.Form>
-      {result?.error ? (
-        <p role="alert" className="max-w-48 text-xs text-destructive">
-          {result.error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function ChauffeurToggle({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const fetcher = useFetcher<ChauffeurActionData>();
-
-  if (chauffeur.canReinvite) {
-    return <ChauffeurReinvite chauffeur={chauffeur} />;
-  }
-
-  if (chauffeur.status !== "APPROVED" || !chauffeur.chauffeurId) {
-    return <span className="text-xs text-muted-foreground">Verification in progress</span>;
-  }
-
-  const pending = fetcher.state !== "idle";
-  const error =
-    fetcher.data?.intent === "update" && fetcher.data.chauffeurId === chauffeur.chauffeurId
-      ? fetcher.data.error
-      : undefined;
-
-  return (
-    <div className="space-y-1.5">
-      <fetcher.Form method="post">
-        <input type="hidden" name="intent" value="update" />
-        <input type="hidden" name="chauffeurId" value={chauffeur.chauffeurId} />
-        <input type="hidden" name="isActive" value={String(!chauffeur.isActive)} />
-        <Button
-          type="submit"
-          variant={chauffeur.isActive ? "outline" : "default"}
-          size="sm"
-          disabled={pending}
-          aria-live="polite"
-        >
-          {pending ? "Saving…" : chauffeur.isActive ? "Deactivate" : "Activate"}
-        </Button>
-      </fetcher.Form>
-      {error ? (
-        <p role="alert" className="max-w-48 text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 function ChauffeurIdentity({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar>
+      <Avatar className="size-8 shrink-0">
         {chauffeur.image ? (
           <AvatarImage src={chauffeur.image} alt="" width={32} height={32} />
         ) : null}
-        <AvatarFallback>{initials(chauffeur.name)}</AvatarFallback>
+        <AvatarFallback className="text-xs font-medium">{initials(chauffeur.name)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0">
-        <p className="truncate font-medium">{chauffeur.name}</p>
-        <p className="truncate text-sm text-muted-foreground">{chauffeur.email}</p>
+        <p className="truncate text-sm leading-5 font-medium text-foreground">{chauffeur.name}</p>
+        <p className="truncate text-xs leading-4 text-muted-foreground">{chauffeur.email}</p>
       </div>
     </div>
   );
 }
 
-export function ChauffeurList({ chauffeurs }: { readonly chauffeurs: FleetOwnerChauffeur[] }) {
+type ChauffeurListProps = {
+  readonly chauffeurs: readonly FleetOwnerChauffeur[];
+  readonly onNextPage: () => void;
+  readonly onPreviousPage: () => void;
+  readonly onSelectChauffeur: (chauffeur: FleetOwnerChauffeur, trigger: HTMLElement) => void;
+  readonly page: number;
+  readonly total: number;
+  readonly totalPages: number;
+};
+
+export function ChauffeurList({
+  chauffeurs,
+  onNextPage,
+  onPreviousPage,
+  onSelectChauffeur,
+  page,
+  total,
+  totalPages,
+}: ChauffeurListProps) {
+  const canPrevious = page > 1;
+  const canNext = page < totalPages;
+  const pageIndex = page - 1;
+
   return (
     <>
-      <div className="grid gap-3 md:hidden">
-        {chauffeurs.map((chauffeur) => (
-          <Card key={chauffeur.id} size="sm">
-            <CardHeader>
-              <CardTitle>
-                <ChauffeurIdentity chauffeur={chauffeur} />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs text-muted-foreground">Phone</p>
-                  <p className="text-sm">{chauffeur.phoneNumber}</p>
+      <div className="space-y-4 md:hidden">
+        <div className="space-y-4">
+          {chauffeurs.map((chauffeur) => (
+            <Card key={chauffeur.id} className="rounded-lg py-0">
+              <CardContent className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <ChauffeurIdentity chauffeur={chauffeur} />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <ChauffeurStatusBadge chauffeur={chauffeur} />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="-mr-1.5"
+                      aria-label={`View details for ${chauffeur.name}`}
+                      onClick={(event) => onSelectChauffeur(chauffeur, event.currentTarget)}
+                    >
+                      <EllipsisVerticalIcon className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
-                <StatusBadge chauffeur={chauffeur} />
-              </div>
-              <ChauffeurToggle chauffeur={chauffeur} />
-            </CardContent>
-          </Card>
-        ))}
+
+                <div className="space-y-1 text-xs leading-5 text-foreground">
+                  <p className="flex items-center gap-1.5 tabular-nums">
+                    <PhoneIcon
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span>{chauffeur.phoneNumber}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5 tabular-nums text-muted-foreground">
+                    <CalendarIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Invited {formatChauffeurInvitedDate(chauffeur.invitedAt)}</span>
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <FleetPaginationFooter
+          canNext={canNext}
+          canPrevious={canPrevious}
+          onNext={onNextPage}
+          onPrevious={onPreviousPage}
+          pageIndex={pageIndex}
+          pageSize={CHAUFFEUR_PAGE_SIZE}
+          rowCount={chauffeurs.length}
+          totalCount={total}
+        />
       </div>
 
-      <Card className="hidden py-0 md:block">
-        <Table>
-          <TableCaption className="sr-only">Chauffeurs invited to your Tripdly fleet</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Chauffeur</TableHead>
-              <TableHead scope="col">Phone</TableHead>
-              <TableHead scope="col">Status</TableHead>
-              <TableHead scope="col">Invited</TableHead>
-              <TableHead scope="col" className="text-right">
-                Action
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {chauffeurs.map((chauffeur) => (
-              <TableRow key={chauffeur.id}>
-                <TableCell>
-                  <ChauffeurIdentity chauffeur={chauffeur} />
-                </TableCell>
-                <TableCell>{chauffeur.phoneNumber}</TableCell>
-                <TableCell>
-                  <StatusBadge chauffeur={chauffeur} />
-                </TableCell>
-                <TableCell>{invitedDateFormatter.format(new Date(chauffeur.invitedAt))}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end">
-                    <ChauffeurToggle chauffeur={chauffeur} />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <Card className="hidden rounded-lg py-6 [--card-spacing:--spacing(6)] md:flex">
+        <CardContent className="space-y-4">
+          <div className="overflow-hidden rounded-md border">
+            <Table>
+              <TableCaption className="sr-only">
+                Chauffeurs invited to your Tripdly fleet
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Chauffeur
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Phone
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Status
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Invited
+                  </TableHead>
+                  <TableHead scope="col" className="h-10 px-4 text-right text-xs font-semibold">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {chauffeurs.map((chauffeur) => (
+                  <TableRow key={chauffeur.id} className="h-14">
+                    <TableCell className="px-4 py-3 text-sm text-foreground">
+                      <ChauffeurIdentity chauffeur={chauffeur} />
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm tabular-nums text-foreground">
+                      {chauffeur.phoneNumber}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-foreground">
+                      <ChauffeurStatusBadge chauffeur={chauffeur} />
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm tabular-nums text-foreground">
+                      {formatChauffeurInvitedDate(chauffeur.invitedAt)}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`View details for ${chauffeur.name}`}
+                          onClick={(event) => onSelectChauffeur(chauffeur, event.currentTarget)}
+                        >
+                          <EllipsisIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <FleetPaginationFooter
+            canNext={canNext}
+            canPrevious={canPrevious}
+            onNext={onNextPage}
+            onPrevious={onPreviousPage}
+            pageIndex={pageIndex}
+            pageSize={CHAUFFEUR_PAGE_SIZE}
+            rowCount={chauffeurs.length}
+            totalCount={total}
+          />
+        </CardContent>
       </Card>
     </>
   );

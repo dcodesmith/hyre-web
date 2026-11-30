@@ -1,14 +1,9 @@
-import { z } from "zod";
+import { parseFleetPage } from "../fleet-list-url";
 
 export const CHAUFFEUR_PAGE_SIZE = 20;
 
 export function parseChauffeursPage(searchParams: URLSearchParams) {
-  return z.coerce
-    .number()
-    .int()
-    .positive()
-    .catch(1)
-    .parse(searchParams.get("page") ?? 1);
+  return parseFleetPage(searchParams.get("page"));
 }
 
 export function chauffeurPagePath(page: number) {
