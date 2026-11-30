@@ -386,7 +386,7 @@ const mockFleetChauffeurs = Array.from({ length: 21 }, (_, index) => {
     isActive: approved,
     image: null,
     invitedAt: `2026-08-${String(Math.min(number, 28)).padStart(2, "0")}T12:00:00.000Z`,
-    canReinvite: number === 2,
+    canReinvite: number === 2 || number === 21,
   } satisfies MockFleetChauffeur;
 });
 

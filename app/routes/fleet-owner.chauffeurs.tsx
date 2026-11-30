@@ -65,6 +65,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   };
 }
 
+function formSearchParams(formData: FormData) {
+  const searchParams = new URLSearchParams();
+  for (const key of ["q", "status", "from", "to", "page"] as const) {
+    const value = formData.get(key);
+    if (typeof value === "string" && value.length > 0) {
+      searchParams.set(key, value);
+    }
+  }
+  return searchParams;
+}
+
 function actionError(error: unknown, fallback: string) {
   if (error instanceof ApiRequestError && error.kind === "aborted") {
     throw error;
@@ -130,7 +141,11 @@ async function inviteAction(request: Request, formData: FormData, isOwnerDriver:
         phoneNumber: submission.value.phoneNumber,
       },
     });
-    return redirect("/fleet-owner/chauffeurs", { headers: NO_STORE });
+    const returnPath =
+      formData.get("reinvite") === "1"
+        ? fleetChauffeursPath(parseFleetChauffeursView(formSearchParams(formData)))
+        : "/fleet-owner/chauffeurs";
+    return redirect(returnPath, { headers: NO_STORE });
   } catch (error) {
     const result = actionError(error, "Unable to send the invitation. Please try again.");
     return data<ChauffeurActionData>(

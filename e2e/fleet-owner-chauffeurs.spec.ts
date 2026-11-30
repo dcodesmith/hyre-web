@@ -78,6 +78,27 @@ test("lists, filters, invites, and deactivates fleet chauffeurs", async ({ conte
     await page.goto("/fleet-owner/chauffeurs?page=99");
     await expect(page).toHaveURL("/fleet-owner/chauffeurs?page=2");
 
+    await page
+      .getByRole("button", { name: "View details for Chauffeur 21", exact: true })
+      .filter({ visible: true })
+      .click();
+    const pageTwoDialog = page.getByRole("dialog", { name: "Chauffeur details" });
+    await expect(pageTwoDialog).toBeVisible();
+    await pageTwoDialog.getByRole("button", { name: "Re-invite" }).click();
+    await expect
+      .poll(() => api.requests.chauffeurInvitations.at(-1))
+      .toEqual({
+        firstName: "Chauffeur",
+        lastName: "21",
+        email: "chauffeur21@example.com",
+        phoneNumber: "+2348010000021",
+      });
+    await expect(page).toHaveURL("/fleet-owner/chauffeurs?page=2");
+    await expect(pageTwoDialog.getByText("Invited", { exact: true })).toBeVisible();
+    await expect(visibleText(page, "Showing 21–21 of 21")).toBeVisible();
+    await pageTwoDialog.getByRole("button", { name: "Close" }).click();
+    await expect(pageTwoDialog).toBeHidden();
+
     await page.goto("/fleet-owner/chauffeurs");
     const expiredBadge = isDesktop
       ? page.getByRole("table").getByText("Invite expired")

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useSearchParams } from "react-router";
 import type { FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
 import {
   AlertDialog,
@@ -17,6 +17,7 @@ import { SERVICE_TIMEZONE } from "~/time/timezone";
 import { FleetDetailList, FleetDetailRow, FleetSheet } from "../fleet-sheet";
 import type { ChauffeurActionData } from "./chauffeur-form-schema";
 import { ChauffeurStatusBadge } from "./chauffeur-status-badge";
+import { parseFleetChauffeursView } from "./chauffeurs-url";
 
 const invitedDateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: SERVICE_TIMEZONE,
@@ -45,6 +46,8 @@ type ChauffeurDetailsSheetProps = {
 
 function ChauffeurReinviteAction({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
   const fetcher = useFetcher<ChauffeurActionData>();
+  const [searchParams] = useSearchParams();
+  const view = parseFleetChauffeursView(searchParams);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const pending = fetcher.state !== "idle";
   const result = fetcher.data?.intent === "invite" ? fetcher.data : undefined;
@@ -59,6 +62,11 @@ function ChauffeurReinviteAction({ chauffeur }: { readonly chauffeur: FleetOwner
       <fetcher.Form method="post">
         <input type="hidden" name="intent" value="invite" />
         <input type="hidden" name="reinvite" value="1" />
+        <input type="hidden" name="q" value={view.q} />
+        <input type="hidden" name="status" value={view.status ?? ""} />
+        <input type="hidden" name="from" value={view.from ?? ""} />
+        <input type="hidden" name="to" value={view.to ?? ""} />
+        <input type="hidden" name="page" value={String(view.page)} />
         <input
           type="hidden"
           name="idempotencyKey"

@@ -254,6 +254,33 @@ describe("fleet-owner chauffeurs route", () => {
     expectRedirect(result, PATH);
   });
 
+  it("returns a new invitation to the first page", async () => {
+    const result = await action(actionArgs(inviteFields(), `https://tripdly.com${PATH}?page=2`));
+
+    expectRedirect(result, PATH);
+  });
+
+  it("keeps the current list view after a re-invite", async () => {
+    const result = await action(
+      actionArgs({
+        intent: "invite",
+        reinvite: "1",
+        firstName: "Ada",
+        lastName: "Lovelace",
+        email: "ada@example.com",
+        phoneNumber: "+2348012345678",
+        idempotencyKey: IDEMPOTENCY_KEY,
+        q: "ada",
+        status: "EXPIRED",
+        from: "2026-08-01",
+        to: "2026-08-31",
+        page: "2",
+      }),
+    );
+
+    expectRedirect(result, `${PATH}?q=ada&status=EXPIRED&from=2026-08-01&to=2026-08-31&page=2`);
+  });
+
   it("tells the fleet owner to correct a re-invite that has no last name", async () => {
     const result = await action(
       actionArgs({
