@@ -17,6 +17,12 @@ import {
 } from "./chauffeurs-url";
 import { InviteChauffeurSheet } from "./invite-chauffeur-sheet";
 
+function sameChauffeurView(left: FleetChauffeursView, right: FleetChauffeursView) {
+  return (
+    serializeFleetChauffeursView(left).toString() === serializeFleetChauffeursView(right).toString()
+  );
+}
+
 type FleetChauffeursPageProps = {
   readonly actionData?: ChauffeurActionData;
   readonly chauffeurs: FleetOwnerChauffeur[];
@@ -44,16 +50,17 @@ export function FleetChauffeursPage({
     readonly id: string;
     readonly email: string;
   } | null>(null);
-  const [searchDraft, setSearchDraft] = useState<string | null>(null);
+  const [pendingView, setPendingView] = useState<FleetChauffeursView | null>(null);
   const inviteTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
 
-  if (searchDraft !== null && searchDraft === view.q) {
-    setSearchDraft(null);
+  if (pendingView && sameChauffeurView(pendingView, view)) {
+    setPendingView(null);
   }
 
-  const activeView = searchDraft === null ? view : { ...view, q: searchDraft };
+  const activeView = pendingView && !sameChauffeurView(pendingView, view) ? pendingView : view;
   const hasAnyFilter = hasActiveChauffeurFilters(activeView);
+  const showList = total > 0 || hasAnyFilter || hasActiveChauffeurFilters(view);
   const inviteOpen = !isOwnerDriver && new URLSearchParams(location.search).get("invite") === "1";
   const invitePath = fleetChauffeursPath(activeView, { invite: true });
   const pending = navigation.state !== "idle";
@@ -65,9 +72,9 @@ export function FleetChauffeursPage({
         null);
 
   const updateView = (nextView: FleetChauffeursView) => {
-    const nextQuery = truncateFleetSearchQuery(nextView.q);
-    setSearchDraft(nextQuery === view.q ? null : nextQuery);
-    setSearchParams(serializeFleetChauffeursView(nextView), {
+    const normalized = { ...nextView, q: truncateFleetSearchQuery(nextView.q) };
+    setPendingView(sameChauffeurView(normalized, view) ? null : normalized);
+    setSearchParams(serializeFleetChauffeursView(normalized), {
       replace: true,
       preventScrollReset: true,
     });
@@ -126,7 +133,7 @@ export function FleetChauffeursPage({
         </Alert>
       ) : null}
 
-      {total > 0 || hasAnyFilter ? (
+      {showList ? (
         <ChauffeurList
           chauffeurs={chauffeurs}
           hasAnyFilter={hasAnyFilter}
