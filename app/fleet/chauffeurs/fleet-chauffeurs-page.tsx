@@ -15,15 +15,16 @@ import {
   hasActiveChauffeurFilters,
   parseFleetChauffeursView,
   resolveChauffeurPendingView,
+  sameChauffeurView,
   serializeFleetChauffeursView,
 } from "./chauffeurs-url";
 import { InviteChauffeurSheet } from "./invite-chauffeur-sheet";
 
-function sameChauffeurView(left: FleetChauffeursView, right: FleetChauffeursView) {
-  return (
-    serializeFleetChauffeursView(left).toString() === serializeFleetChauffeursView(right).toString()
-  );
-}
+type PendingChauffeursState = {
+  readonly baseLoaded: FleetChauffeursView;
+  readonly inFlight: boolean;
+  readonly view: FleetChauffeursView;
+};
 
 type FleetChauffeursPageProps = {
   readonly actionData?: ChauffeurActionData;
@@ -52,28 +53,34 @@ export function FleetChauffeursPage({
     readonly id: string;
     readonly email: string;
   } | null>(null);
-  const [pendingView, setPendingView] = useState<FleetChauffeursView | null>(null);
+  const [pendingState, setPendingState] = useState<PendingChauffeursState | null>(null);
   const inviteTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
-  const pendingIdentity = useRef(pendingView);
-  const sawPendingNavigation = useRef(false);
 
-  if (pendingView !== pendingIdentity.current) {
-    pendingIdentity.current = pendingView;
-    sawPendingNavigation.current = false;
-  }
-
+  const requestedLocation =
+    navigation.location?.pathname === location.pathname ? navigation.location : location;
   const resolvedView = resolveChauffeurPendingView({
+    baseLoaded: pendingState?.baseLoaded ?? null,
     loaded: view,
     navigationIdle: navigation.state === "idle",
-    pending: pendingView,
-    requested: parseFleetChauffeursView(new URLSearchParams(location.search)),
-    sawPendingNavigation: sawPendingNavigation.current,
+    pending: pendingState?.view ?? null,
+    requested: parseFleetChauffeursView(new URLSearchParams(requestedLocation.search)),
+    sawPendingNavigation: pendingState?.inFlight ?? false,
   });
-  sawPendingNavigation.current = resolvedView.sawPendingNavigation;
 
-  if (pendingView !== resolvedView.pending) {
-    setPendingView(resolvedView.pending);
+  if (
+    pendingState !== null &&
+    (resolvedView.pending === null || resolvedView.sawPendingNavigation !== pendingState.inFlight)
+  ) {
+    setPendingState(
+      resolvedView.pending === null
+        ? null
+        : {
+            baseLoaded: pendingState.baseLoaded,
+            inFlight: resolvedView.sawPendingNavigation,
+            view: resolvedView.pending,
+          },
+    );
   }
 
   const activeView = resolvedView.active;
@@ -91,7 +98,11 @@ export function FleetChauffeursPage({
 
   const updateView = (nextView: FleetChauffeursView) => {
     const normalized = { ...nextView, q: truncateFleetSearchQuery(nextView.q) };
-    setPendingView(sameChauffeurView(normalized, view) ? null : normalized);
+    setPendingState(
+      sameChauffeurView(normalized, view)
+        ? null
+        : { baseLoaded: view, inFlight: false, view: normalized },
+    );
     setSearchParams(serializeFleetChauffeursView(normalized), {
       replace: true,
       preventScrollReset: true,

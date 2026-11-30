@@ -101,19 +101,21 @@ export function hasActiveChauffeurFilters(view: FleetChauffeursView) {
   return view.q.trim().length > 0 || view.status !== null || view.from !== null || view.to !== null;
 }
 
-function sameChauffeurView(left: FleetChauffeursView, right: FleetChauffeursView) {
+export function sameChauffeurView(left: FleetChauffeursView, right: FleetChauffeursView) {
   return (
     serializeFleetChauffeursView(left).toString() === serializeFleetChauffeursView(right).toString()
   );
 }
 
 export function resolveChauffeurPendingView({
+  baseLoaded,
   loaded,
   navigationIdle,
   pending,
   requested,
   sawPendingNavigation,
 }: {
+  readonly baseLoaded: FleetChauffeursView | null;
   readonly loaded: FleetChauffeursView;
   readonly navigationIdle: boolean;
   readonly pending: FleetChauffeursView | null;
@@ -124,7 +126,9 @@ export function resolveChauffeurPendingView({
     pending !== null && !navigationIdle && sameChauffeurView(pending, requested);
   const sawThisNavigation = requestInFlight || sawPendingNavigation;
   const matchesLoaded = pending !== null && sameChauffeurView(pending, loaded);
-  const settledAway = pending !== null && navigationIdle && sawThisNavigation && !matchesLoaded;
+  const loadedChanged = baseLoaded !== null && !sameChauffeurView(baseLoaded, loaded);
+  const settledAway =
+    pending !== null && navigationIdle && (sawThisNavigation || loadedChanged) && !matchesLoaded;
 
   if (matchesLoaded || settledAway) {
     return { active: loaded, pending: null, sawPendingNavigation: false };

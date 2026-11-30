@@ -61,6 +61,7 @@ describe("fleet chauffeurs URL state", () => {
 
     expect(
       resolveChauffeurPendingView({
+        baseLoaded: loaded,
         loaded,
         navigationIdle: true,
         pending: requested,
@@ -70,6 +71,7 @@ describe("fleet chauffeurs URL state", () => {
     ).toMatchObject({ active: requested, pending: requested, sawPendingNavigation: false });
 
     const inFlight = resolveChauffeurPendingView({
+      baseLoaded: loaded,
       loaded,
       navigationIdle: false,
       pending: requested,
@@ -85,11 +87,24 @@ describe("fleet chauffeurs URL state", () => {
     const redirected = { ...loaded, page: 2 } as const;
     expect(
       resolveChauffeurPendingView({
+        baseLoaded: loaded,
         loaded: redirected,
         navigationIdle: true,
         pending: requested,
         requested: redirected,
         sawPendingNavigation: inFlight.sawPendingNavigation,
+      }),
+    ).toEqual({ active: redirected, pending: null, sawPendingNavigation: false });
+
+    // Also adopts a redirected view if React batches away the intermediate loading render.
+    expect(
+      resolveChauffeurPendingView({
+        baseLoaded: loaded,
+        loaded: redirected,
+        navigationIdle: true,
+        pending: requested,
+        requested: redirected,
+        sawPendingNavigation: false,
       }),
     ).toEqual({ active: redirected, pending: null, sawPendingNavigation: false });
   });

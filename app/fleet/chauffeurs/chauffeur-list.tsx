@@ -87,8 +87,7 @@ export function ChauffeurList({
               </Label>
               <Input
                 id="desktop-chauffeurs-search"
-                type="text"
-                role="searchbox"
+                type="search"
                 maxLength={MAX_SEARCH_QUERY_LENGTH}
                 value={view.q}
                 onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}

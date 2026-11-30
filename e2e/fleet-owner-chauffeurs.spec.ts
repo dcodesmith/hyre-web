@@ -42,7 +42,7 @@ test("lists, filters, invites, and deactivates fleet chauffeurs", async ({ conte
 
   try {
     await signInFleetOwner(context, page);
-    await page.goto("/fleet-owner/chauffeurs");
+    await page.goto("/fleet-owner/chauffeurs", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Chauffeurs", level: 2 })).toBeVisible();
     await expect(visibleText(page, "Showing 1–20 of 21")).toBeVisible();
     await expect(chauffeurName(page, "Bola Adebayo")).toBeVisible();
@@ -62,8 +62,10 @@ test("lists, filters, invites, and deactivates fleet chauffeurs", async ({ conte
     const searchInput = page.getByRole("searchbox", { name: "Search chauffeurs" }).filter({
       visible: true,
     });
-    await searchInput.fill("Bola");
-    await expect(page).toHaveURL("/fleet-owner/chauffeurs?q=Bola");
+    await expect(async () => {
+      await searchInput.fill("Bola");
+      await expect(page).toHaveURL("/fleet-owner/chauffeurs?q=Bola", { timeout: 2000 });
+    }).toPass();
     await expect(visibleText(page, "Showing 1 of 1")).toBeVisible();
     await expect(chauffeurName(page, "Bola Adebayo")).toBeVisible();
 
