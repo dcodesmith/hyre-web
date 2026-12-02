@@ -16,6 +16,7 @@ type FleetSheetProps = {
   readonly children: ReactNode;
   readonly description: string;
   readonly descriptionVisible?: boolean;
+  readonly leading?: ReactNode;
   readonly onCloseAutoFocus?: (event: Event) => void;
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
@@ -26,6 +27,7 @@ export function FleetSheet({
   children,
   description,
   descriptionVisible = false,
+  leading,
   onCloseAutoFocus,
   onOpenChange,
   open,
@@ -51,13 +53,18 @@ export function FleetSheet({
             descriptionVisible ? "items-start" : "items-center",
           )}
         >
-          <div>
-            <SheetTitle className="text-xl leading-7 font-semibold md:text-2xl md:leading-8">
-              {title}
-            </SheetTitle>
-            <SheetDescription className={descriptionVisible ? "mt-1 text-sm leading-5" : "sr-only"}>
-              {description}
-            </SheetDescription>
+          <div className="flex min-w-0 items-center gap-2.5">
+            {leading}
+            <div className="min-w-0">
+              <SheetTitle className="text-xl leading-7 font-semibold md:text-2xl md:leading-8">
+                {title}
+              </SheetTitle>
+              <SheetDescription
+                className={descriptionVisible ? "mt-1 text-sm leading-5" : "sr-only"}
+              >
+                {description}
+              </SheetDescription>
+            </div>
           </div>
           <SheetClose asChild>
             <Button
