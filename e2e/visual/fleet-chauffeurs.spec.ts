@@ -4,7 +4,7 @@ const TABLE_MIN_WIDTH = 768;
 
 const states = [
   { state: "", name: "list" },
-  { state: "empty", name: "empty", empty: "No chauffeurs yet" },
+  { state: "empty", name: "empty", empty: "Nothing to see yet" },
   {
     state: "owner-driver",
     name: "owner-driver",

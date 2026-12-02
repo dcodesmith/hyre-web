@@ -1,11 +1,9 @@
-import { cn } from "cn";
-import { useState } from "react";
-import { useFetcher } from "react-router";
-import type { ChauffeurVerificationStatus, FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
-import { Badge } from "~/components/ui/badge";
+import { EllipsisIcon, RotateCcwIcon } from "lucide-react";
+import type { FleetOwnerChauffeur } from "~/api/chauffeurs/schema";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Card, CardContent } from "~/components/ui/card";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 import {
   Table,
   TableBody,
@@ -15,207 +13,212 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import type { ChauffeurActionData } from "./chauffeur-form-schema";
+import { MAX_SEARCH_QUERY_LENGTH } from "../fleet-list-url";
+import {
+  FleetDateRangeFilter,
+  FleetPaginationFooter,
+  FleetStatusFilter,
+} from "../fleet-table-controls";
+import { formatChauffeurInvitedDate } from "./chauffeur-details-sheet";
+import { ChauffeurIdentity, ChauffeurMobileList } from "./chauffeur-mobile-list";
+import { CHAUFFEUR_STATUS_OPTIONS, ChauffeurStatusBadge } from "./chauffeur-status-badge";
+import { CHAUFFEUR_PAGE_SIZE, type FleetChauffeursView } from "./chauffeurs-url";
 
-const statusConfig: Record<
-  ChauffeurVerificationStatus,
-  { readonly label: string; readonly className: string }
-> = {
-  INVITED: { label: "Invited", className: "bg-blue-50 text-blue-700 ring-blue-600/10" },
-  CONSENTED: { label: "Consent complete", className: "bg-blue-50 text-blue-700 ring-blue-600/10" },
-  PHONE_VERIFIED: {
-    label: "Phone verified",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/10",
-  },
-  IDENTITY_VERIFIED: {
-    label: "Identity verified",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/10",
-  },
-  APPROVED: { label: "Verified", className: "bg-green-50 text-green-700 ring-green-600/10" },
+type ChauffeurListProps = {
+  readonly chauffeurs: readonly FleetOwnerChauffeur[];
+  readonly hasAnyFilter: boolean;
+  readonly onClearFilters: () => void;
+  readonly onSelectChauffeur: (chauffeur: FleetOwnerChauffeur, trigger: HTMLElement) => void;
+  readonly onUpdateView: (nextView: FleetChauffeursView) => void;
+  readonly total: number;
+  readonly totalPages: number;
+  readonly view: FleetChauffeursView;
 };
 
-const invitedDateFormatter = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+export function ChauffeurList({
+  chauffeurs,
+  hasAnyFilter,
+  onClearFilters,
+  onSelectChauffeur,
+  onUpdateView,
+  total,
+  totalPages,
+  view,
+}: ChauffeurListProps) {
+  const canPrevious = view.page > 1;
+  const canNext = view.page < totalPages;
+  const activeSheetFilterCount = (view.status ? 1 : 0) + (view.from || view.to ? 1 : 0);
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+  const handlePrevious = () => {
+    if (canPrevious) {
+      onUpdateView({ ...view, page: view.page - 1 });
+    }
+  };
 
-function StatusBadge({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const config = statusConfig[chauffeur.status];
-  const inactive = chauffeur.status === "APPROVED" && !chauffeur.isActive;
-  const label = inactive ? "Inactive" : chauffeur.canReinvite ? "Invite expired" : config.label;
+  const handleNext = () => {
+    if (canNext) {
+      onUpdateView({ ...view, page: view.page + 1 });
+    }
+  };
 
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "h-6 rounded-md border-none px-2.5 font-semibold ring-1 ring-inset",
-        inactive || chauffeur.canReinvite
-          ? "bg-gray-50 text-gray-700 ring-gray-600/10"
-          : config.className,
-      )}
-    >
-      {label}
-    </Badge>
-  );
-}
-
-function ChauffeurReinvite({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const fetcher = useFetcher<ChauffeurActionData>();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
-  const pending = fetcher.state !== "idle";
-  const result = fetcher.data?.intent === "invite" ? fetcher.data : undefined;
-
-  return (
-    <div className="space-y-1.5">
-      <fetcher.Form method="post">
-        <input type="hidden" name="intent" value="invite" />
-        <input type="hidden" name="reinvite" value="1" />
-        <input
-          type="hidden"
-          name="idempotencyKey"
-          value={result?.idempotencyKey ?? idempotencyKey}
-        />
-        <input type="hidden" name="firstName" value={chauffeur.firstName} />
-        <input type="hidden" name="lastName" value={chauffeur.lastName} />
-        <input type="hidden" name="email" value={chauffeur.email} />
-        <input type="hidden" name="phoneNumber" value={chauffeur.phoneNumber} />
-        <Button type="submit" variant="outline" size="sm" disabled={pending} aria-live="polite">
-          {pending ? "Sending…" : "Re-invite"}
-        </Button>
-      </fetcher.Form>
-      {result?.error ? (
-        <p role="alert" className="max-w-48 text-xs text-destructive">
-          {result.error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function ChauffeurToggle({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  const fetcher = useFetcher<ChauffeurActionData>();
-
-  if (chauffeur.canReinvite) {
-    return <ChauffeurReinvite chauffeur={chauffeur} />;
-  }
-
-  if (chauffeur.status !== "APPROVED" || !chauffeur.chauffeurId) {
-    return <span className="text-xs text-muted-foreground">Verification in progress</span>;
-  }
-
-  const pending = fetcher.state !== "idle";
-  const error =
-    fetcher.data?.intent === "update" && fetcher.data.chauffeurId === chauffeur.chauffeurId
-      ? fetcher.data.error
-      : undefined;
-
-  return (
-    <div className="space-y-1.5">
-      <fetcher.Form method="post">
-        <input type="hidden" name="intent" value="update" />
-        <input type="hidden" name="chauffeurId" value={chauffeur.chauffeurId} />
-        <input type="hidden" name="isActive" value={String(!chauffeur.isActive)} />
-        <Button
-          type="submit"
-          variant={chauffeur.isActive ? "outline" : "default"}
-          size="sm"
-          disabled={pending}
-          aria-live="polite"
-        >
-          {pending ? "Saving…" : chauffeur.isActive ? "Deactivate" : "Activate"}
-        </Button>
-      </fetcher.Form>
-      {error ? (
-        <p role="alert" className="max-w-48 text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function ChauffeurIdentity({ chauffeur }: { readonly chauffeur: FleetOwnerChauffeur }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <Avatar>
-        {chauffeur.image ? (
-          <AvatarImage src={chauffeur.image} alt="" width={32} height={32} />
-        ) : null}
-        <AvatarFallback>{initials(chauffeur.name)}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0">
-        <p className="truncate font-medium">{chauffeur.name}</p>
-        <p className="truncate text-sm text-muted-foreground">{chauffeur.email}</p>
-      </div>
-    </div>
-  );
-}
-
-export function ChauffeurList({ chauffeurs }: { readonly chauffeurs: FleetOwnerChauffeur[] }) {
   return (
     <>
-      <div className="grid gap-3 md:hidden">
-        {chauffeurs.map((chauffeur) => (
-          <Card key={chauffeur.id} size="sm">
-            <CardHeader>
-              <CardTitle>
-                <ChauffeurIdentity chauffeur={chauffeur} />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs text-muted-foreground">Phone</p>
-                  <p className="text-sm">{chauffeur.phoneNumber}</p>
-                </div>
-                <StatusBadge chauffeur={chauffeur} />
-              </div>
-              <ChauffeurToggle chauffeur={chauffeur} />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <ChauffeurMobileList
+        activeSheetFilterCount={activeSheetFilterCount}
+        canNext={canNext}
+        canPrevious={canPrevious}
+        chauffeurs={chauffeurs}
+        hasAnyFilter={hasAnyFilter}
+        onClearFilters={onClearFilters}
+        onNext={handleNext}
+        onPrevious={handlePrevious}
+        onSelectChauffeur={onSelectChauffeur}
+        onUpdateView={onUpdateView}
+        total={total}
+        view={view}
+      />
 
-      <Card className="hidden py-0 md:block">
-        <Table>
-          <TableCaption className="sr-only">Chauffeurs invited to your Tripdly fleet</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Chauffeur</TableHead>
-              <TableHead scope="col">Phone</TableHead>
-              <TableHead scope="col">Status</TableHead>
-              <TableHead scope="col">Invited</TableHead>
-              <TableHead scope="col" className="text-right">
-                Action
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {chauffeurs.map((chauffeur) => (
-              <TableRow key={chauffeur.id}>
-                <TableCell>
-                  <ChauffeurIdentity chauffeur={chauffeur} />
-                </TableCell>
-                <TableCell>{chauffeur.phoneNumber}</TableCell>
-                <TableCell>
-                  <StatusBadge chauffeur={chauffeur} />
-                </TableCell>
-                <TableCell>{invitedDateFormatter.format(new Date(chauffeur.invitedAt))}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end">
-                    <ChauffeurToggle chauffeur={chauffeur} />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <Card className="hidden rounded-lg py-7 [--card-spacing:--spacing(8)] md:flex">
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="w-full max-w-[320px]">
+              <Label htmlFor="desktop-chauffeurs-search" className="sr-only">
+                Search chauffeurs
+              </Label>
+              <Input
+                id="desktop-chauffeurs-search"
+                type="search"
+                maxLength={MAX_SEARCH_QUERY_LENGTH}
+                value={view.q}
+                onChange={(event) => onUpdateView({ ...view, q: event.target.value, page: 1 })}
+                placeholder="Search..."
+                className="h-10 rounded-sm px-3"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <FleetDateRangeFilter
+                from={view.from}
+                to={view.to}
+                onSelectRange={(from, to) => onUpdateView({ ...view, from, to, page: 1 })}
+              />
+              <FleetStatusFilter
+                options={CHAUFFEUR_STATUS_OPTIONS}
+                status={view.status}
+                onChange={(status) => onUpdateView({ ...view, status, page: 1 })}
+              />
+              {hasAnyFilter ? (
+                <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+                  Reset
+                  <RotateCcwIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-md border">
+            <Table>
+              <TableCaption className="sr-only">
+                Chauffeurs invited to your Tripdly fleet
+              </TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Chauffeur
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Phone number
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Status
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-10 px-4 text-xs font-semibold text-foreground"
+                  >
+                    Invitation date
+                  </TableHead>
+                  <TableHead scope="col" className="h-10 px-4 text-right text-xs font-semibold">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {chauffeurs.length > 0 ? (
+                  chauffeurs.map((chauffeur) => (
+                    <TableRow key={chauffeur.id} className="h-14">
+                      <TableCell className="px-4 py-2 text-sm text-foreground">
+                        <ChauffeurIdentity chauffeur={chauffeur} />
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-sm tabular-nums text-foreground">
+                        {chauffeur.phoneNumber}
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-sm text-foreground">
+                        <ChauffeurStatusBadge chauffeur={chauffeur} />
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-sm tabular-nums text-foreground">
+                        {formatChauffeurInvitedDate(chauffeur.invitedAt)}
+                      </TableCell>
+                      <TableCell className="px-4 py-2 text-right">
+                        <div className="flex justify-end">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`View details for ${chauffeur.name}`}
+                            onClick={(event) => onSelectChauffeur(chauffeur, event.currentTarget)}
+                          >
+                            <EllipsisIcon className="size-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-28 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-sm text-muted-foreground">
+                          No chauffeurs match your filters.
+                        </p>
+                        {hasAnyFilter ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={onClearFilters}
+                          >
+                            Clear filters
+                          </Button>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <FleetPaginationFooter
+            canNext={canNext}
+            canPrevious={canPrevious}
+            onNext={handleNext}
+            onPrevious={handlePrevious}
+            pageIndex={view.page - 1}
+            pageSize={CHAUFFEUR_PAGE_SIZE}
+            rowCount={chauffeurs.length}
+            totalCount={total}
+          />
+        </CardContent>
       </Card>
     </>
   );

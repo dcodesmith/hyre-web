@@ -168,24 +168,38 @@ describe("fleet-owner chauffeurs route", () => {
     expect(headers()).toEqual({ "Cache-Control": "private, no-store" });
   });
 
-  it("loads chauffeurs with the parsed page and API page size", async () => {
+  it("loads chauffeurs with parsed filters and API page size", async () => {
     const uuid = vi.spyOn(crypto, "randomUUID").mockReturnValue(IDEMPOTENCY_KEY);
-    const request = new Request(`https://tripdly.com${PATH}?page=1`);
+    const request = new Request(
+      `https://tripdly.com${PATH}?q=bola&status=ACTIVE&from=2026-08-01&to=2026-08-31&page=1`,
+    );
 
     const result = await loader(routeArgs(request));
 
     expect(getFleetOwnerChauffeurs).toHaveBeenCalledWith({
       request,
-      searchParams: new URLSearchParams({ page: "1", limit: "20" }),
+      searchParams: new URLSearchParams({
+        page: "1",
+        limit: "20",
+        q: "bola",
+        status: "ACTIVE",
+        from: "2026-08-01T00:00:00+01:00",
+        to: "2026-08-31T23:59:59.999+01:00",
+      }),
     });
     expect(result).toMatchObject({
       chauffeurs: [chauffeur],
-      complianceRequirements,
       idempotencyKey: IDEMPOTENCY_KEY,
       isOwnerDriver: false,
-      page: 1,
       total: 1,
       totalPages: 1,
+      view: {
+        q: "bola",
+        status: "ACTIVE",
+        from: "2026-08-01",
+        to: "2026-08-31",
+        page: 1,
+      },
     });
     uuid.mockRestore();
   });
@@ -238,6 +252,33 @@ describe("fleet-owner chauffeurs route", () => {
       },
     });
     expectRedirect(result, PATH);
+  });
+
+  it("returns a new invitation to the first page", async () => {
+    const result = await action(actionArgs(inviteFields(), `https://tripdly.com${PATH}?page=2`));
+
+    expectRedirect(result, PATH);
+  });
+
+  it("keeps the current list view after a re-invite", async () => {
+    const result = await action(
+      actionArgs({
+        intent: "invite",
+        reinvite: "1",
+        firstName: "Ada",
+        lastName: "Lovelace",
+        email: "ada@example.com",
+        phoneNumber: "+2348012345678",
+        idempotencyKey: IDEMPOTENCY_KEY,
+        q: "ada",
+        status: "EXPIRED",
+        from: "2026-08-01",
+        to: "2026-08-31",
+        page: "2",
+      }),
+    );
+
+    expectRedirect(result, `${PATH}?q=ada&status=EXPIRED&from=2026-08-01&to=2026-08-31&page=2`);
   });
 
   it("tells the fleet owner to correct a re-invite that has no last name", async () => {

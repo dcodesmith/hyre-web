@@ -15,8 +15,9 @@ import {
   updateChauffeurFormSchema,
 } from "~/fleet/chauffeurs/chauffeur-form-schema";
 import {
-  chauffeurPagePath,
-  parseChauffeursPage,
+  fleetChauffeursPath,
+  parseFleetChauffeursView,
+  serializeFleetChauffeursView,
   toApiChauffeurSearchParams,
 } from "~/fleet/chauffeurs/chauffeurs-url";
 import { FleetChauffeursPage } from "~/fleet/chauffeurs/fleet-chauffeurs-page";
@@ -43,26 +44,36 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     throw redirect("/fleet-owner", { headers: NO_STORE });
   }
 
-  const page = parseChauffeursPage(new URL(request.url).searchParams);
+  const view = parseFleetChauffeursView(new URL(request.url).searchParams);
   const response = await getFleetOwnerChauffeurs({
     request,
-    searchParams: toApiChauffeurSearchParams(page),
+    searchParams: toApiChauffeurSearchParams(view),
   });
   const totalPages = Math.max(1, response.data.meta.totalPages);
 
-  if (page > totalPages) {
-    throw redirect(chauffeurPagePath(totalPages), { headers: NO_STORE });
+  if (view.page > totalPages) {
+    throw redirect(fleetChauffeursPath({ ...view, page: totalPages }), { headers: NO_STORE });
   }
 
   return {
     chauffeurs: response.data.items,
-    complianceRequirements: response.data.complianceRequirements,
     idempotencyKey: crypto.randomUUID(),
     isOwnerDriver: context.get(fleetOwnerContext).onboarding.isOwnerDriver === true,
-    page,
     total: response.data.meta.total,
-    totalPages: response.data.meta.totalPages,
+    totalPages,
+    view,
   };
+}
+
+function formSearchParams(formData: FormData) {
+  const searchParams = new URLSearchParams();
+  for (const key of ["q", "status", "from", "to", "page"] as const) {
+    const value = formData.get(key);
+    if (typeof value === "string" && value.length > 0) {
+      searchParams.set(key, value);
+    }
+  }
+  return searchParams;
 }
 
 function actionError(error: unknown, fallback: string) {
@@ -130,7 +141,11 @@ async function inviteAction(request: Request, formData: FormData, isOwnerDriver:
         phoneNumber: submission.value.phoneNumber,
       },
     });
-    return redirect("/fleet-owner/chauffeurs", { headers: NO_STORE });
+    const returnPath =
+      formData.get("reinvite") === "1"
+        ? fleetChauffeursPath(parseFleetChauffeursView(formSearchParams(formData)))
+        : "/fleet-owner/chauffeurs";
+    return redirect(returnPath, { headers: NO_STORE });
   } catch (error) {
     const result = actionError(error, "Unable to send the invitation. Please try again.");
     return data<ChauffeurActionData>(
@@ -215,7 +230,8 @@ export function shouldRevalidate({
     !formMethod &&
     currentUrl.pathname === nextUrl.pathname &&
     currentUrl.search !== nextUrl.search &&
-    currentUrl.searchParams.get("page") === nextUrl.searchParams.get("page")
+    serializeFleetChauffeursView(parseFleetChauffeursView(currentUrl.searchParams)).toString() ===
+      serializeFleetChauffeursView(parseFleetChauffeursView(nextUrl.searchParams)).toString()
   ) {
     return false;
   }
