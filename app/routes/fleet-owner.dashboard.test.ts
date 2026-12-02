@@ -181,7 +181,7 @@ describe("fleet-owner.dashboard route", () => {
 
     expect(result.isOwnerDriver).toBe(true);
     expect(result.overview.chauffeursCount).toBeNull();
-    expect(result.overview.pendingChauffeurInvites).toBe(0);
+    expect(result.overview.pendingChauffeurInvites).toBeNull();
     expect(dashboardMocks.getFleetOwnerChauffeurs).not.toHaveBeenCalled();
   });
 
@@ -200,8 +200,9 @@ describe("fleet-owner.dashboard route", () => {
     });
 
     expect(result.overview.carsCount).toBe(3);
-    expect(result.overview.maintenanceCarsCount).toBe(0);
+    expect(result.overview.maintenanceCarsCount).toBeNull();
     expect(result.overview.chauffeursCount).toBeNull();
+    expect(result.overview.pendingChauffeurInvites).toBeNull();
     expect(result.payoutSummary.lastPayoutAmount).toBeNull();
   });
 

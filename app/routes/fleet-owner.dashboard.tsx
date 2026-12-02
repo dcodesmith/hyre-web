@@ -73,9 +73,10 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   ]);
 
   const dashboardOverview = overviewResponse.data;
-  let maintenanceCarsCount = 0;
+  let maintenanceCarsCount: number | null = null;
 
   if (carsResponse) {
+    maintenanceCarsCount = 0;
     for (const car of carsResponse.data) {
       if (car.status !== "AVAILABLE" && car.status !== "BOOKED") {
         maintenanceCarsCount += 1;
@@ -100,8 +101,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       maintenanceCarsCount,
       chauffeursCount: isOwnerDriver ? null : (chauffeursResponse?.data.meta.total ?? null),
       pendingChauffeurInvites: isOwnerDriver
-        ? 0
-        : (invitedChauffeursResponse?.data.meta.total ?? 0),
+        ? null
+        : (invitedChauffeursResponse?.data.meta.total ?? null),
     },
     payoutSummary: {
       pendingPayouts: payoutSummaryResponse.data.pendingPayouts,

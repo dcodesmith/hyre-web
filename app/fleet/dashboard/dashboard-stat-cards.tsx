@@ -7,8 +7,8 @@ export type DashboardOverviewStats = {
   readonly activeBookings: number;
   readonly carsCount: number;
   readonly chauffeursCount: number | null;
-  readonly maintenanceCarsCount: number;
-  readonly pendingChauffeurInvites: number;
+  readonly maintenanceCarsCount: number | null;
+  readonly pendingChauffeurInvites: number | null;
   readonly totalBookings: number;
 };
 
@@ -46,13 +46,15 @@ type DashboardStatCardsProps = {
 
 export function DashboardStatCards({ isOwnerDriver, overview }: DashboardStatCardsProps) {
   const maintenanceLabel =
-    overview.maintenanceCarsCount > 0 ? `${overview.maintenanceCarsCount} in maintenance` : null;
+    overview.maintenanceCarsCount !== null && overview.maintenanceCarsCount > 0
+      ? `${overview.maintenanceCarsCount} in maintenance`
+      : null;
   const activeBookingsLabel =
     overview.activeBookings > 0
       ? `${overview.activeBookings} active ${overview.activeBookings === 1 ? "booking" : "bookings"}`
       : null;
   const pendingInvitesLabel =
-    overview.pendingChauffeurInvites > 0
+    overview.pendingChauffeurInvites !== null && overview.pendingChauffeurInvites > 0
       ? `${overview.pendingChauffeurInvites} pending ${overview.pendingChauffeurInvites === 1 ? "invite" : "invites"}`
       : null;
 

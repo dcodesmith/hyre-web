@@ -80,6 +80,24 @@ describe("fleet dashboard display", () => {
     expect(buckets[2]).toMatchObject({ net: 800_000, rides: 9, tooltipLabel: "Wed 25 Nov" });
   });
 
+  it("normalizes non-canonical bucketStart timestamps without splitting buckets", () => {
+    const buckets = buildEarningsChartSeries({
+      range: {
+        from: "2026-11-23T00:00:00Z",
+        to: "2026-11-29T23:59:59Z",
+        groupBy: "day",
+      },
+      series: [{ bucketStart: "2026-11-23T00:00:00Z", net: 450_000, rides: 4 }],
+    });
+
+    expect(buckets).toHaveLength(7);
+    expect(buckets[0]).toMatchObject({
+      bucketStart: "2026-11-23T00:00:00.000Z",
+      net: 450_000,
+      rides: 4,
+    });
+  });
+
   it("zero-fills monthly earnings series cleanly", () => {
     const buckets = buildEarningsChartSeries({
       range: {

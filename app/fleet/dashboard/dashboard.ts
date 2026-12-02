@@ -173,7 +173,11 @@ export function buildEarningsChartSeries({
   };
   readonly series: readonly EarningsSeriesPoint[];
 }): EarningsChartBucket[] {
-  const seriesByBucket = new Map(series.map((item) => [item.bucketStart, item]));
+  const normalizedSeries = series.map((item) => ({
+    ...item,
+    bucketStart: new Date(item.bucketStart).toISOString(),
+  }));
+  const seriesByBucket = new Map(normalizedSeries.map((item) => [item.bucketStart, item]));
   const endBucket = getUtcBucketStart(new Date(range.to), range.groupBy);
   let startBucket = getUtcBucketStart(new Date(range.from), range.groupBy);
 
@@ -195,7 +199,7 @@ export function buildEarningsChartSeries({
     guard += 1;
   }
 
-  for (const item of series) {
+  for (const item of normalizedSeries) {
     bucketKeys.add(item.bucketStart);
   }
 

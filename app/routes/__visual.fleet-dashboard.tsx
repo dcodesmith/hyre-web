@@ -11,8 +11,8 @@ const FILLED_EARNINGS_7D = {
     groupBy: "day" as const,
   },
   totals: {
-    net: 241_000,
-    gross: 4_870_000,
+    net: 3_075_000,
+    gross: 3_150_000,
     fees: 75_000,
     rides: 100,
   },
@@ -96,7 +96,7 @@ export default function FleetDashboardVisualFixture() {
               completedBookings: 0,
               totalEarnings: 0,
               chauffeursCount: isOwnerDriver ? null : 0,
-              pendingChauffeurInvites: 0,
+              pendingChauffeurInvites: isOwnerDriver ? null : 0,
             }
           : {
               carsCount: 34,
@@ -106,7 +106,7 @@ export default function FleetDashboardVisualFixture() {
               completedBookings: 100,
               totalEarnings: 4_870_000,
               chauffeursCount: isOwnerDriver ? null : 15,
-              pendingChauffeurInvites: 4,
+              pendingChauffeurInvites: isOwnerDriver ? null : 4,
             }
       }
       payoutSummary={
