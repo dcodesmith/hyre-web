@@ -7,6 +7,10 @@ import { fleetOwnerRoleLabel } from "~/fleet/fleet-owner-role";
 import { FleetOwnerSidebar } from "~/fleet/fleet-owner-sidebar";
 
 function visualFleetTitle(pathname: string) {
+  if (pathname.includes("fleet-dashboard")) {
+    return "Dashboard";
+  }
+
   if (pathname.includes("owner-car")) {
     return "Your car";
   }

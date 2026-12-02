@@ -76,6 +76,7 @@ export const fleetPayoutSummarySchema = z.object({
   pendingPayouts: z.number().nonnegative(),
   failedPayouts: z.number().nonnegative(),
   lastPayoutAt: z.iso.datetime().nullable(),
+  lastPayoutAmount: z.number().nonnegative().nullable().optional(),
   statusBreakdown: z.record(payoutStatusSchema, payoutStatusSummarySchema),
 });
 

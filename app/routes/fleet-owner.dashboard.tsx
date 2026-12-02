@@ -5,16 +5,21 @@ import {
   useRevalidator,
 } from "react-router";
 
+import { getFleetOwnerChauffeurs } from "~/api/chauffeurs/fleet-owner-chauffeurs.server";
 import { getFleetCars } from "~/api/fleet/cars/cars.server";
 import {
   getFleetDashboardOverview,
   getFleetPayoutSummary,
 } from "~/api/fleet/dashboard/dashboard.server";
 import { Button } from "~/components/ui/button";
+import { formatDashboardBankAccount } from "~/fleet/dashboard/dashboard";
+import { fleetOwnerContext } from "~/fleet/fleet-owner-context";
 import type { Route } from "./+types/fleet-owner.dashboard";
 import type { FleetOwnerOutletContext } from "./fleet-owner";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
+const CHAUFFEURS_TOTAL_SEARCH = new URLSearchParams({ limit: "1" });
+const CHAUFFEURS_INVITED_SEARCH = new URLSearchParams({ status: "INVITED", limit: "1" });
 
 export function headers() {
   return NO_STORE;
@@ -32,51 +37,73 @@ export function shouldRevalidate({
   return defaultShouldRevalidate;
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const carsPromise = getFleetCars({ request }).catch(() => null);
-  const [overviewResponse, payoutSummaryResponse, carsResponse] = await Promise.all([
+export async function loader({ context, request }: Route.LoaderArgs) {
+  const { onboarding } = context.get(fleetOwnerContext);
+  const isOwnerDriver = onboarding.isOwnerDriver === true;
+
+  const [
+    overviewResponse,
+    payoutSummaryResponse,
+    carsResponse,
+    chauffeursResponse,
+    invitedChauffeursResponse,
+  ] = await Promise.all([
     getFleetDashboardOverview({ request }),
     getFleetPayoutSummary({ request }),
-    carsPromise,
+    getFleetCars({ request }).catch(() => null),
+    isOwnerDriver
+      ? Promise.resolve(null)
+      : getFleetOwnerChauffeurs({ request, searchParams: CHAUFFEURS_TOTAL_SEARCH }).catch(
+          () => null,
+        ),
+    isOwnerDriver
+      ? Promise.resolve(null)
+      : getFleetOwnerChauffeurs({ request, searchParams: CHAUFFEURS_INVITED_SEARCH }).catch(
+          () => null,
+        ),
   ]);
+
   const dashboardOverview = overviewResponse.data;
-  let vehicleStatusCounts: {
-    available: number;
-    booked: number;
-    maintenance: number;
-  } | null = null;
+  let maintenanceCarsCount: number | null = null;
 
   if (carsResponse) {
-    vehicleStatusCounts = {
-      available: 0,
-      booked: 0,
-      maintenance: 0,
-    };
-
+    maintenanceCarsCount = 0;
     for (const car of carsResponse.data) {
-      if (car.status === "AVAILABLE") {
-        vehicleStatusCounts.available += 1;
-      } else if (car.status === "BOOKED") {
-        vehicleStatusCounts.booked += 1;
-      } else {
-        vehicleStatusCounts.maintenance += 1;
+      if (car.status !== "AVAILABLE" && car.status !== "BOOKED") {
+        maintenanceCarsCount += 1;
       }
     }
   }
 
+  const { statusBreakdown } = payoutSummaryResponse.data;
+  const lastPayoutAmount =
+    payoutSummaryResponse.data.lastPayoutAmount ??
+    (statusBreakdown.PAID_OUT.count === 0 ? 0 : null);
+
   return {
+    isOwnerDriver,
     overview: {
       totalBookings: dashboardOverview.totalBookings,
       completedBookings: dashboardOverview.completedBookings,
       activeBookings: dashboardOverview.activeBookings,
-      cancelledBookings: dashboardOverview.cancelledBookings,
       carsCount: carsResponse?.data.length ?? dashboardOverview.carsCount,
       totalEarnings: dashboardOverview.totalEarnings,
-      vehicleStatusCounts,
+      maintenanceCarsCount,
+      chauffeursCount: isOwnerDriver ? null : (chauffeursResponse?.data.meta.total ?? null),
+      pendingChauffeurInvites: isOwnerDriver
+        ? null
+        : (invitedChauffeursResponse?.data.meta.total ?? null),
     },
     payoutSummary: {
       pendingPayouts: payoutSummaryResponse.data.pendingPayouts,
+      pendingPayoutCount:
+        statusBreakdown.PENDING_APPROVAL.count +
+        statusBreakdown.PENDING_DISBURSEMENT.count +
+        statusBreakdown.PROCESSING.count,
+      lastPayoutAmount,
       lastPayoutAt: payoutSummaryResponse.data.lastPayoutAt,
+      totalPaidOut: payoutSummaryResponse.data.totalPaidOut,
+      bankAccountLabel: formatDashboardBankAccount(onboarding.bank),
     },
   };
 }
