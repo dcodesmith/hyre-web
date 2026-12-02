@@ -10,21 +10,14 @@ import { getFleetCars } from "~/api/fleet/cars/cars.server";
 import {
   getFleetDashboardOverview,
   getFleetPayoutSummary,
-  getFleetPayouts,
 } from "~/api/fleet/dashboard/dashboard.server";
 import { Button } from "~/components/ui/button";
 import { formatDashboardBankAccount } from "~/fleet/dashboard/dashboard";
 import { fleetOwnerContext } from "~/fleet/fleet-owner-context";
-import { getPayoutDisplayAmount } from "~/fleet/payouts/payout";
 import type { Route } from "./+types/fleet-owner.dashboard";
 import type { FleetOwnerOutletContext } from "./fleet-owner";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
-const LATEST_PAID_OUT_SEARCH = new URLSearchParams({
-  status: "PAID_OUT",
-  from: "2020-01-01T00:00:00.000Z",
-  limit: "1",
-});
 const CHAUFFEURS_TOTAL_SEARCH = new URLSearchParams({ limit: "1" });
 const CHAUFFEURS_INVITED_SEARCH = new URLSearchParams({ status: "INVITED", limit: "1" });
 
@@ -52,14 +45,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     overviewResponse,
     payoutSummaryResponse,
     carsResponse,
-    latestPaidOutResponse,
     chauffeursResponse,
     invitedChauffeursResponse,
   ] = await Promise.all([
     getFleetDashboardOverview({ request }),
     getFleetPayoutSummary({ request }),
     getFleetCars({ request }).catch(() => null),
-    getFleetPayouts({ request, searchParams: LATEST_PAID_OUT_SEARCH }).catch(() => null),
     isOwnerDriver
       ? Promise.resolve(null)
       : getFleetOwnerChauffeurs({ request, searchParams: CHAUFFEURS_TOTAL_SEARCH }).catch(
@@ -85,10 +76,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   }
 
   const { statusBreakdown } = payoutSummaryResponse.data;
-  const paidOutCount = statusBreakdown.PAID_OUT.count;
-  const latestPaidOut = latestPaidOutResponse?.data.items[0] ?? null;
   const lastPayoutAmount =
-    latestPaidOut !== null ? getPayoutDisplayAmount(latestPaidOut) : paidOutCount === 0 ? 0 : null;
+    payoutSummaryResponse.data.lastPayoutAmount ??
+    (statusBreakdown.PAID_OUT.count === 0 ? 0 : null);
 
   return {
     isOwnerDriver,

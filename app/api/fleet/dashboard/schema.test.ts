@@ -37,6 +37,7 @@ describe("fleet payout API schemas", () => {
       pendingPayouts: 0,
       failedPayouts: 0,
       lastPayoutAt: "2026-08-20T12:00:00.000Z",
+      lastPayoutAmount: 44_500,
       statusBreakdown: {
         PENDING_APPROVAL: statusSummary,
         PENDING_DISBURSEMENT: statusSummary,
@@ -48,6 +49,7 @@ describe("fleet payout API schemas", () => {
     });
 
     expect(payouts.items[0]?.amountPaid).toBe(44_500);
+    expect(summary.lastPayoutAmount).toBe(44_500);
     expect(summary.statusBreakdown.PAID_OUT.count).toBe(1);
   });
 

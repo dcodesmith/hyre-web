@@ -274,6 +274,7 @@ const emptyPayoutSummary = {
   pendingPayouts: 0,
   failedPayouts: 0,
   lastPayoutAt: null,
+  lastPayoutAmount: null,
   statusBreakdown: {
     PENDING_APPROVAL: emptyPayoutStatus,
     PENDING_DISBURSEMENT: emptyPayoutStatus,
@@ -289,6 +290,7 @@ const mockPayoutSummary = {
   pendingPayouts: 41_000,
   failedPayouts: 0,
   lastPayoutAt: "2026-08-21T12:00:00.000Z",
+  lastPayoutAmount: 60_500,
   statusBreakdown: {
     PENDING_APPROVAL: emptyPayoutStatus,
     PENDING_DISBURSEMENT: emptyPayoutStatus,

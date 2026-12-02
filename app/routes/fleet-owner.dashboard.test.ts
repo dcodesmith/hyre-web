@@ -7,13 +7,11 @@ const dashboardMocks = vi.hoisted(() => ({
   getFleetDashboardOverview: vi.fn(),
   getFleetOwnerChauffeurs: vi.fn(),
   getFleetPayoutSummary: vi.fn(),
-  getFleetPayouts: vi.fn(),
 }));
 
 vi.mock("~/api/fleet/dashboard/dashboard.server", () => ({
   getFleetDashboardOverview: dashboardMocks.getFleetDashboardOverview,
   getFleetPayoutSummary: dashboardMocks.getFleetPayoutSummary,
-  getFleetPayouts: dashboardMocks.getFleetPayouts,
 }));
 
 vi.mock("~/api/fleet/cars/cars.server", () => ({
@@ -91,6 +89,7 @@ describe("fleet-owner.dashboard route", () => {
         pendingPayouts: 4_560_432,
         failedPayouts: 0,
         lastPayoutAt: "2026-11-28T10:00:00.000Z",
+        lastPayoutAmount: 241_000,
         statusBreakdown: {
           PENDING_APPROVAL: { count: 1, amountToPay: 1_000_000, amountPaid: 0 },
           PENDING_DISBURSEMENT: { count: 2, amountToPay: 3_560_432, amountPaid: 0 },
@@ -108,29 +107,6 @@ describe("fleet-owner.dashboard route", () => {
         { id: "c3", status: "MAINTENANCE" },
         { id: "c4", status: "IN_MAINTENANCE" },
       ],
-    });
-    dashboardMocks.getFleetPayouts.mockResolvedValue({
-      data: {
-        page: 1,
-        limit: 1,
-        total: 12,
-        items: [
-          {
-            id: "018f47a2-7b3c-7d4e-8f90-1234567894f3",
-            amountToPay: 250_000,
-            amountPaid: 241_000,
-            currency: "NGN",
-            status: "PAID_OUT",
-            payoutProviderReference: "ref-1",
-            initiatedAt: "2026-11-28T09:00:00.000Z",
-            processedAt: "2026-11-28T09:30:00.000Z",
-            completedAt: "2026-11-28T10:00:00.000Z",
-            notes: null,
-            bookingId: null,
-            extensionId: null,
-          },
-        ],
-      },
     });
     dashboardMocks.getFleetOwnerChauffeurs
       .mockResolvedValueOnce({ data: { items: [], meta: { total: 15 } } })
@@ -187,7 +163,22 @@ describe("fleet-owner.dashboard route", () => {
 
   it("degrades gracefully when supplementary requests fail", async () => {
     dashboardMocks.getFleetCars.mockRejectedValueOnce(new Error("boom"));
-    dashboardMocks.getFleetPayouts.mockRejectedValueOnce(new Error("boom"));
+    dashboardMocks.getFleetPayoutSummary.mockResolvedValueOnce({
+      data: {
+        totalPaidOut: 4_870_000,
+        pendingPayouts: 4_560_432,
+        failedPayouts: 0,
+        lastPayoutAt: "2026-11-28T10:00:00.000Z",
+        statusBreakdown: {
+          PENDING_APPROVAL: emptyStatus,
+          PENDING_DISBURSEMENT: emptyStatus,
+          PROCESSING: emptyStatus,
+          PAID_OUT: { count: 12, amountToPay: 4_870_000, amountPaid: 4_870_000 },
+          FAILED: emptyStatus,
+          REVERSED: emptyStatus,
+        },
+      },
+    });
     dashboardMocks.getFleetOwnerChauffeurs.mockReset();
     dashboardMocks.getFleetOwnerChauffeurs.mockRejectedValue(new Error("boom"));
 

@@ -43,6 +43,7 @@ test("shows and filters the fleet-owner dashboard across viewports", async ({ co
     await expect(page.getByText("Chauffeurs", { exact: true })).toHaveCount(0);
     await expect(page.getByText("₦41,000")).toBeVisible();
     await expect(page.getByText("1 pending payout", { exact: true })).toBeVisible();
+    await expect(page.getByText("₦60,500")).toBeVisible();
     await expect(page.getByText("₦1,020,000")).toBeVisible();
     await expect(page.getByText("GTBank ****6789", { exact: true })).toBeVisible();
     await expect(page.getByText("₦540,000")).toBeVisible();
@@ -76,7 +77,8 @@ test("shows and filters the fleet-owner dashboard across viewports", async ({ co
       dashboard: api.requests.dashboardOverviewRequests,
       fleetCars: api.requests.fleetCarsRequests,
       payoutSummary: api.requests.payoutSummaryRequests,
-    }).toEqual({ dashboard: 1, fleetCars: 1, payoutSummary: 1 });
+      payoutList: api.requests.payoutQueries.length,
+    }).toEqual({ dashboard: 1, fleetCars: 1, payoutSummary: 1, payoutList: 0 });
 
     await page.goto("/fleet-owner?range=30d");
     await expect(page).toHaveURL("/fleet-owner");
