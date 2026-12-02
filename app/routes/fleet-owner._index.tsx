@@ -45,7 +45,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const earningsData = earningsResponse.data;
   const earnings = {
     range: {
+      from: earningsData.range.from,
       groupBy: earningsData.range.groupBy,
+      to: earningsData.range.to,
     },
     totals: {
       gross: earningsData.totals.gross,
@@ -67,14 +69,16 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function FleetOwnerIndex({ loaderData }: Route.ComponentProps) {
-  const { overview, payoutSummary, user } = useOutletContext<FleetDashboardOutletContext>();
+  const { isOwnerDriver, overview, payoutSummary, user } =
+    useOutletContext<FleetDashboardOutletContext>();
 
   return (
     <FleetDashboardPage
       {...loaderData}
+      isOwnerDriver={isOwnerDriver}
       overview={overview}
       payoutSummary={payoutSummary}
-      ownerName={user.name?.trim() || "Fleet Owner"}
+      ownerName={user.name}
     />
   );
 }

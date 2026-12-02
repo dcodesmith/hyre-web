@@ -6,9 +6,15 @@ type FleetEmptyCardProps = {
   readonly className?: string;
   readonly description: string;
   readonly title: string;
+  readonly titleAs?: "h3" | "h4" | "p";
 };
 
-export function FleetEmptyCard({ className, description, title }: FleetEmptyCardProps) {
+export function FleetEmptyCard({
+  className,
+  description,
+  title,
+  titleAs: Title = "h3",
+}: FleetEmptyCardProps) {
   return (
     <Card className="rounded-lg py-0">
       <CardContent
@@ -19,7 +25,7 @@ export function FleetEmptyCard({ className, description, title }: FleetEmptyCard
       >
         <FleetEmptyIllustration className="h-[112px] w-[132px]" />
         <div className="space-y-0.5">
-          <h3 className="text-base leading-6 font-semibold text-foreground">{title}</h3>
+          <Title className="text-base leading-6 font-semibold text-foreground">{title}</Title>
           <p className="text-sm leading-5 text-muted-foreground">{description}</p>
         </div>
       </CardContent>
