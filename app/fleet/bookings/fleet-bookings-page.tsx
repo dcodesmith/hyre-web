@@ -15,7 +15,7 @@ import {
 
 type FleetBookingsPageProps = {
   readonly bookings: FleetBooking[];
-  readonly summary: FleetBookingSummaryView;
+  readonly summary: FleetBookingSummaryView | null;
   readonly total: number;
   readonly totalPages: number;
   readonly view: FleetBookingsView;

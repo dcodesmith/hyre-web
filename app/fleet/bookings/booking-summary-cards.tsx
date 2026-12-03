@@ -5,8 +5,12 @@ import type { FleetBookingSummaryView } from "./booking";
 const countFormatter = new Intl.NumberFormat("en-NG");
 
 type BookingSummaryCardsProps = {
-  readonly summary: FleetBookingSummaryView;
+  readonly summary: FleetBookingSummaryView | null;
 };
+
+function formatCount(value: number | undefined) {
+  return value === undefined ? "—" : countFormatter.format(value);
+}
 
 export function BookingSummaryCards({ summary }: BookingSummaryCardsProps) {
   return (
@@ -14,17 +18,17 @@ export function BookingSummaryCards({ summary }: BookingSummaryCardsProps) {
       <FleetStatCard
         icon={<ReceiptTextIcon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
         label="Total bookings"
-        value={countFormatter.format(summary.totalBookings)}
+        value={formatCount(summary?.totalBookings)}
       />
       <FleetStatCard
         icon={<FileClockIcon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
         label="Completed bookings"
-        value={countFormatter.format(summary.completedBookings)}
+        value={formatCount(summary?.completedBookings)}
       />
       <FleetStatCard
         icon={<FileX2Icon className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
         label="Cancelled bookings"
-        value={countFormatter.format(summary.cancelledBookings)}
+        value={formatCount(summary?.cancelledBookings)}
       />
     </div>
   );

@@ -1,6 +1,8 @@
 import { redirect, useRevalidator } from "react-router";
+import { ApiRequestError } from "~/api/api.server";
 import { getFleetBookings } from "~/api/fleet/bookings/bookings.server";
 import { getFleetDashboardOverview } from "~/api/fleet/dashboard/dashboard.server";
+import { HTTP_STATUS } from "~/api/http-status";
 import { Button } from "~/components/ui/button";
 import {
   fleetBookingsPath,
@@ -40,7 +42,20 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   const [bookingsResponse, overviewResponse] = await Promise.all([
     getFleetBookings({ request, searchParams: toApiBookingsSearchParams(view) }),
-    getFleetDashboardOverview({ request }),
+    getFleetDashboardOverview({ request }).catch((error: unknown) => {
+      if (error instanceof Response) {
+        throw error;
+      }
+      if (
+        error instanceof ApiRequestError &&
+        (error.kind === "aborted" ||
+          error.status === HTTP_STATUS.UNAUTHORIZED ||
+          error.status === HTTP_STATUS.FORBIDDEN)
+      ) {
+        throw error;
+      }
+      return null;
+    }),
   ]);
   const totalPages = Math.max(1, bookingsResponse.data.meta.totalPages);
 
@@ -48,15 +63,15 @@ export async function loader({ request }: Route.LoaderArgs) {
     throw redirect(fleetBookingsPath({ ...view, page: totalPages }), { headers: NO_STORE });
   }
 
-  const { totalBookings, completedBookings, cancelledBookings } = overviewResponse.data;
-
   return {
     bookings: bookingsResponse.data.items,
-    summary: {
-      totalBookings,
-      completedBookings,
-      cancelledBookings,
-    },
+    summary: overviewResponse
+      ? {
+          totalBookings: overviewResponse.data.totalBookings,
+          completedBookings: overviewResponse.data.completedBookings,
+          cancelledBookings: overviewResponse.data.cancelledBookings,
+        }
+      : null,
     total: bookingsResponse.data.meta.total,
     totalPages,
     view,

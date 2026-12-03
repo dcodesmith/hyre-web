@@ -18,6 +18,8 @@ vi.mock("~/api/fleet/dashboard/dashboard.server", () => ({
   getFleetDashboardOverview,
 }));
 
+import { ApiRequestError } from "~/api/api.server";
+import { HTTP_STATUS } from "~/api/http-status";
 import type { Route } from "./+types/fleet-owner.bookings";
 import { headers, loader } from "./fleet-owner.bookings";
 
@@ -183,5 +185,51 @@ describe("fleet-owner bookings route", () => {
         page: 1,
       },
     });
+  });
+
+  it("keeps bookings available with a null summary when overview fails", async () => {
+    getFleetDashboardOverview.mockRejectedValueOnce(
+      new ApiRequestError("http", HTTP_STATUS.INTERNAL_SERVER_ERROR, {
+        type: "INTERNAL_SERVER_ERROR",
+        title: "Overview error",
+        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        detail: "overview down",
+      }),
+    );
+
+    await expect(loader(loaderArgs(`https://tripdly.com${PATH}`).args)).resolves.toMatchObject({
+      bookings: [booking],
+      summary: null,
+      total: 21,
+      totalPages: 1,
+    });
+  });
+
+  it.each([
+    [HTTP_STATUS.UNAUTHORIZED, "http" as const],
+    [HTTP_STATUS.FORBIDDEN, "http" as const],
+    [HTTP_STATUS.CLIENT_CLOSED_REQUEST, "aborted" as const],
+  ])("rethrows overview auth or abort error (%s)", async (status, kind) => {
+    const error = new ApiRequestError(kind, status, {
+      type: "OVERVIEW_ERROR",
+      title: "Overview error",
+      status,
+      detail: "auth or abort",
+    });
+    getFleetDashboardOverview.mockRejectedValueOnce(error);
+
+    await expect(loader(loaderArgs(`https://tripdly.com${PATH}`).args)).rejects.toBe(error);
+  });
+
+  it("rethrows when the bookings request itself fails", async () => {
+    const error = new ApiRequestError("http", HTTP_STATUS.INTERNAL_SERVER_ERROR, {
+      type: "BOOKINGS_ERROR",
+      title: "Bookings error",
+      status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+      detail: "bookings down",
+    });
+    getFleetBookings.mockRejectedValueOnce(error);
+
+    await expect(loader(loaderArgs(`https://tripdly.com${PATH}`).args)).rejects.toBe(error);
   });
 });

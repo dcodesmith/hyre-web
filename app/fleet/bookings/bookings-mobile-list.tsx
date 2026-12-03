@@ -102,7 +102,7 @@ export function BookingsMobileList({
             return (
               <li
                 key={booking.id}
-                className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4"
+                className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-4"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="truncate text-sm leading-5 font-semibold text-foreground">

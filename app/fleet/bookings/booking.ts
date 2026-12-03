@@ -73,7 +73,10 @@ export function formatBookingAmount(booking: Pick<FleetBooking, "amount" | "curr
 }
 
 export function formatBookingChauffeur(booking: Pick<FleetBooking, "chauffeur">) {
-  return booking.chauffeur?.name?.trim() || "Unassigned";
+  if (!booking.chauffeur) {
+    return "Unassigned";
+  }
+  return booking.chauffeur.name?.trim() || "Assigned chauffeur";
 }
 
 export function formatBookingDateTime(startIso: string, endIso: string) {

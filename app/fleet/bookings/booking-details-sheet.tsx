@@ -19,7 +19,9 @@ import {
 } from "./booking";
 import { BookingStatusBadge } from "./booking-status-badge";
 
-type BookingDetailLoaderData = FleetBookingDetail & { readonly isOwnerDriver: boolean };
+type BookingDetailLoaderData =
+  | (FleetBookingDetail & { readonly isOwnerDriver: boolean })
+  | { readonly error: string };
 
 type BookingDetailsSheetProps = {
   readonly booking: FleetBooking | null;
@@ -37,18 +39,27 @@ function ChauffeurSelectionStep({
   assignFetcher,
   booking,
   detailFetcher,
+  hasSubmitted,
   onSubmitted,
 }: {
   readonly assignFetcher: ReturnType<typeof useFetcher<FleetBookingAssignmentActionData>>;
   readonly booking: FleetBooking;
   readonly detailFetcher: ReturnType<typeof useFetcher<BookingDetailLoaderData>>;
+  readonly hasSubmitted: boolean;
   readonly onSubmitted: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(booking.chauffeur?.id ?? null);
 
   const isLoading = detailFetcher.state !== "idle";
-  const detail = detailFetcher.data;
+  const detail =
+    detailFetcher.data &&
+    "booking" in detailFetcher.data &&
+    detailFetcher.data.booking.id === booking.id
+      ? detailFetcher.data
+      : undefined;
+  const detailError =
+    detailFetcher.data && "error" in detailFetcher.data ? detailFetcher.data.error : undefined;
   const chauffeurs = detail?.assignableChauffeurs ?? [];
   const normalizedSearch = search.trim().toLowerCase();
   const filteredChauffeurs =
@@ -64,7 +75,8 @@ function ChauffeurSelectionStep({
     ? selectedId
     : null;
   const isSubmitting = assignFetcher.state !== "idle";
-  const error = assignFetcher.data?.error;
+  const error =
+    hasSubmitted && assignFetcher.state === "idle" ? assignFetcher.data?.error : undefined;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,13 +129,15 @@ function ChauffeurSelectionStep({
           </div>
         ) : !detail ? (
           <div className="rounded-lg border border-dashed p-4 text-center text-sm">
-            <p className="text-muted-foreground">Unable to load available chauffeurs.</p>
+            <p className="text-muted-foreground">
+              {detailError ?? "Unable to load available chauffeurs."}
+            </p>
             <Button
               type="button"
               variant="outline"
               size="sm"
               className="mt-3"
-              onClick={() => detailFetcher.load(`/fleet-owner/bookings/${booking.id}`)}
+              onClick={() => detailFetcher.load(`/fleet-owner/bookings/${booking.id}?sheet=1`)}
             >
               Retry
             </Button>
@@ -252,7 +266,7 @@ export function BookingDetailsSheet({
     }
     setHasSubmitted(false);
     setStep("assign");
-    detailFetcher.load(`/fleet-owner/bookings/${booking.id}`);
+    detailFetcher.load(`/fleet-owner/bookings/${booking.id}?sheet=1`);
   };
 
   return (
@@ -288,6 +302,7 @@ export function BookingDetailsSheet({
             assignFetcher={assignFetcher}
             booking={booking}
             detailFetcher={detailFetcher}
+            hasSubmitted={hasSubmitted}
             onSubmitted={() => setHasSubmitted(true)}
           />
         ) : (
