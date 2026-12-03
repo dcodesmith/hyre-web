@@ -198,6 +198,39 @@ describe("fleet-owner booking detail route", () => {
     await expect(loader(routeArgs())).rejects.toBe(error);
   });
 
+  it("returns a recoverable error for sheet requests when the API fails", async () => {
+    getFleetBooking.mockRejectedValueOnce(
+      apiError(HTTP_STATUS.INTERNAL_SERVER_ERROR, "database exploded"),
+    );
+
+    const request = new Request(`https://tripdly.com/fleet-owner/bookings/${BOOKING_ID}?sheet=1`);
+    const args = { ...routeArgs(), request, url: new URL(request.url) };
+    const result = await loader(args);
+
+    expect(result).toMatchObject({
+      data: { error: "Unable to load available chauffeurs." },
+      init: {
+        status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        headers: { "Cache-Control": "private, no-store" },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain("database exploded");
+  });
+
+  it.each([
+    [HTTP_STATUS.UNAUTHORIZED, "http" as const],
+    [HTTP_STATUS.FORBIDDEN, "http" as const],
+    [HTTP_STATUS.CLIENT_CLOSED_REQUEST, "aborted" as const],
+  ])("rethrows auth or aborted errors (%s) even for sheet requests", async (status, kind) => {
+    const error = apiError(status, "auth or abort", kind);
+    getFleetBooking.mockRejectedValueOnce(error);
+
+    const request = new Request(`https://tripdly.com/fleet-owner/bookings/${BOOKING_ID}?sheet=1`);
+    const args = { ...routeArgs(), request, url: new URL(request.url) };
+
+    await expect(loader(args)).rejects.toBe(error);
+  });
+
   it("rejects an action for a malformed booking id", async () => {
     const result = await action(actionArgs({ chauffeurId: CHAUFFEUR_ID }, "not-a-uuid")).catch(
       (error: unknown) => error,

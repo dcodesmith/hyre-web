@@ -23,15 +23,17 @@ import type { Route } from "./+types/fleet-owner.bookings.$bookingId";
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const assignmentSchema = z.object({ chauffeurId: z.uuid() });
 
-export const meta = ({ loaderData }: Route.MetaArgs) =>
-  buildPageMetadata({
-    title: loaderData
-      ? `${loaderData.booking.bookingReference} | Fleet Booking | Tripdly`
+export const meta = ({ loaderData }: Route.MetaArgs) => {
+  const detail = loaderData && "booking" in loaderData ? loaderData : null;
+  return buildPageMetadata({
+    title: detail
+      ? `${detail.booking.bookingReference} | Fleet Booking | Tripdly`
       : "Fleet Booking | Tripdly",
     description: "Review a fleet booking and assign its chauffeur.",
-    path: loaderData ? `/fleet-owner/bookings/${loaderData.booking.id}` : "/fleet-owner/bookings",
+    path: detail ? `/fleet-owner/bookings/${detail.booking.id}` : "/fleet-owner/bookings",
     index: false,
   });
+};
 
 export function headers() {
   return NO_STORE;
@@ -45,7 +47,21 @@ function bookingId(params: Route.LoaderArgs["params"] | Route.ActionArgs["params
   return parsed.data;
 }
 
+function isAuthOrAbortError(error: unknown) {
+  if (error instanceof Response) {
+    return true;
+  }
+  return (
+    error instanceof ApiRequestError &&
+    (error.kind === "aborted" ||
+      error.status === HTTP_STATUS.UNAUTHORIZED ||
+      error.status === HTTP_STATUS.FORBIDDEN)
+  );
+}
+
 export async function loader({ context, params, request }: Route.LoaderArgs) {
+  const isSheetRequest = new URL(request.url).searchParams.get("sheet") === "1";
+
   try {
     const response = await getFleetBooking({ request, bookingId: bookingId(params) });
     return {
@@ -53,6 +69,10 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
       isOwnerDriver: context.get(fleetOwnerContext).onboarding.isOwnerDriver === true,
     };
   } catch (error) {
+    if (isSheetRequest && !isAuthOrAbortError(error)) {
+      const status = error instanceof ApiRequestError ? error.status : HTTP_STATUS.BAD_GATEWAY;
+      return data({ error: "Unable to load available chauffeurs." }, { status, headers: NO_STORE });
+    }
     if (
       error instanceof ApiRequestError &&
       (error.status === HTTP_STATUS.BAD_REQUEST || error.status === HTTP_STATUS.NOT_FOUND)
@@ -108,8 +128,35 @@ export function shouldRevalidate({
     : defaultShouldRevalidate;
 }
 
+function BookingDetailLoadError({ message }: { readonly message: string }) {
+  const revalidator = useRevalidator();
+
+  return (
+    <div
+      role="alert"
+      className="mx-auto flex min-h-80 max-w-lg flex-col items-center justify-center text-center"
+    >
+      <h2 className="text-xl font-semibold">Unable to load this booking</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+      <Button
+        type="button"
+        className="mt-5"
+        disabled={revalidator.state !== "idle"}
+        onClick={() => revalidator.revalidate()}
+      >
+        {revalidator.state === "idle" ? "Retry" : "Retrying…"}
+      </Button>
+    </div>
+  );
+}
+
 export default function FleetOwnerBookingRoute({ actionData, loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
+
+  if ("error" in loaderData) {
+    return <BookingDetailLoadError message={loaderData.error} />;
+  }
+
   const isSubmitting =
     navigation.formMethod === "POST" && navigation.formData?.has("chauffeurId") === true;
 

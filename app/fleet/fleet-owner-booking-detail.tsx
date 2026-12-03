@@ -12,7 +12,6 @@ import { formatTimelineDay, formatTimelineTime } from "~/booking/booking-domain"
 import { BOOKING_TYPE_OPTIONS_MAP } from "~/booking/types";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "~/components/ui/field";
@@ -23,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { BookingStatusBadge } from "./bookings/booking-status-badge";
 
 export type FleetBookingAssignmentActionData = {
   error?: string;
@@ -301,9 +301,7 @@ export function FleetOwnerBookingDetail({
             {BOOKING_TYPE_OPTIONS_MAP[booking.type].label} booking
           </p>
         </div>
-        <Badge variant={booking.status === "CONFIRMED" ? "default" : "outline"}>
-          {booking.status.charAt(0) + booking.status.slice(1).toLowerCase()}
-        </Badge>
+        <BookingStatusBadge status={booking.status} />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.7fr)]">

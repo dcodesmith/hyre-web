@@ -24,6 +24,8 @@ export const fleetBookingSchema = z.object({
   type: z.enum(BOOKING_TYPE_OPTIONS),
   startDate: z.iso.datetime(),
   endDate: z.iso.datetime(),
+  amount: z.number().nonnegative().optional(),
+  currency: z.string().length(3).optional(),
   pickupLocation: z.string(),
   returnLocation: z.string(),
   specialRequests: z.string().nullable(),
@@ -35,6 +37,7 @@ export const fleetBookingSchema = z.object({
     model: z.string(),
     year: z.number().int(),
     registrationNumber: z.string(),
+    image: z.string().nullable().optional(),
   }),
   chauffeur: chauffeurSchema.nullable(),
   canAssignChauffeur: z.boolean(),
@@ -54,6 +57,7 @@ export const fleetBookingDetailSchema = z.object({
   booking: fleetBookingSchema,
   assignableChauffeurs: z.array(
     chauffeurSchema.extend({
+      email: z.string().nullable().optional(),
       isOwnerDriver: z.boolean(),
     }),
   ),
