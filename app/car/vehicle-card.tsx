@@ -110,6 +110,7 @@ function VehicleCardImage({ imageUrl, name, isGrid, priority }: VehicleCardImage
       width={isGrid ? 800 : 500}
       height={isGrid ? 600 : 375}
       loading={priority ? "eager" : "lazy"}
+      decoding={priority ? "sync" : "async"}
       fetchPriority={priority ? "high" : "auto"}
       className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
     />
@@ -120,7 +121,7 @@ function VehicleCardRate({ view, priceClassName }: VehicleCardRateProps) {
   return (
     <>
       {view.showPromoPrice ? (
-        <span className="text-gray-400 line-through">{view.listRateLabel}</span>
+        <span className="text-gray-500 line-through">{view.listRateLabel}</span>
       ) : null}
       <span className={priceClassName}>{view.displayRateLabel}</span>
       <span className="text-gray-600">{view.rateLabel}</span>

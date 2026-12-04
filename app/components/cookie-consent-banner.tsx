@@ -22,8 +22,11 @@ export function CookieConsentBanner() {
           <p className="text-sm text-gray-600">
             We use essential cookies to keep the service working. You can also choose whether to
             allow analytics if they become available.{" "}
-            <Link to="/cookies" className="text-primary hover:underline">
-              Learn more
+            <Link
+              to="/cookies"
+              className="text-primary underline underline-offset-2 hover:text-primary/80"
+            >
+              Read our cookie policy
             </Link>
           </p>
         </div>

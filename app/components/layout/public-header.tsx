@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useLocation } from "react-router";
 import type { User } from "~/auth/user";
 import { UserNav } from "~/auth/user-nav";
@@ -7,7 +7,11 @@ import { BrandLink } from "~/components/layout/brand-link";
 import { useHeroScroll } from "~/hooks/use-hero-scroll";
 import { CompactSearchBar } from "~/search/compact-search-bar";
 import { SearchForm } from "~/search/search-form";
-import { SearchModal } from "~/search/search-modal";
+import { SearchModalFallback } from "~/search/search-modal-fallback";
+
+const LazySearchModal = lazy(() =>
+  import("~/search/search-modal").then((mod) => ({ default: mod.SearchModal })),
+);
 
 export function PublicHeader({ user }: { readonly user: User | null }) {
   const { pathname } = useLocation();
@@ -72,7 +76,9 @@ export function PublicHeader({ user }: { readonly user: User | null }) {
         }
       />
       {isSearchModalOpen ? (
-        <SearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
+        <Suspense fallback={<SearchModalFallback onClose={() => setIsSearchModalOpen(false)} />}>
+          <LazySearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
+        </Suspense>
       ) : null}
     </header>
   );
