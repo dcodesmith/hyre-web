@@ -110,7 +110,7 @@ export function FleetFileUploadField({
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="truncate text-sm font-medium text-foreground">{selectedFile.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {formatFileSize(selectedFile.size)} &middot; upload complete
+                  {formatFileSize(selectedFile.size)} &middot; Ready to upload
                 </p>
                 <div className="mt-1 h-2 w-40 max-w-full overflow-hidden rounded-full bg-muted">
                   <div className="h-full w-full rounded-full bg-foreground" />

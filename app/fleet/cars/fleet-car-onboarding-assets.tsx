@@ -188,7 +188,14 @@ export function CarImageStep({ actionData }: StepProps) {
             className="peer sr-only"
             aria-invalid={hasError || undefined}
             aria-describedby={hasError ? fields.images.errorId : `${fields.images.id}-hint`}
-            onChange={(event) => setSelectedImages(Array.from(event.currentTarget.files ?? []))}
+            onChange={(event) => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              if (files.length > MAX_CAR_PHOTOS) {
+                syncFiles(files.slice(0, MAX_CAR_PHOTOS));
+                return;
+              }
+              setSelectedImages(files);
+            }}
           />
           <input
             ref={appendInputRef}
