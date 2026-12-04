@@ -45,7 +45,7 @@
     },
     "production": {
       "vars": {
-        "API_ORIGIN": "https://hyre-worker-nestjs-production.fly.dev",
+        "API_ORIGIN": "https://api.tripdly.com",
         "APP_ENV": "production",
         "APP_ORIGIN": "https://tripdly.com",
         "DEPLOYMENT_COMMIT": "local",

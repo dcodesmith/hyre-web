@@ -7,7 +7,7 @@ updates development; it does not promote the web app to production.
 | --- | --- | --- |
 | Pull request | Cloudflare preview alias | Development API |
 | Development | `hyre-web-development.tripdly.workers.dev` | `hyre-worker-nestjs.fly.dev` |
-| Production | `hyre-web-production` in the existing Cloudflare account; `tripdly.com` after cutover | `hyre-worker-nestjs-production.fly.dev` |
+| Production | `hyre-web-production` in the existing Cloudflare account; `tripdly.com` after cutover | `api.tripdly.com` |
 
 PR previews intentionally share the development API. A web PR is not paired
 with an API PR database because PR numbers and lifecycles are independent
