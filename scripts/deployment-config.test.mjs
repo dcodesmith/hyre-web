@@ -12,7 +12,7 @@ describe("deployment configuration", () => {
     expect(wrangler).toContain('"development"');
     expect(wrangler).toContain('"API_ORIGIN": "https://hyre-worker-nestjs.fly.dev"');
     expect(wrangler).toContain('"APP_ENV": "development"');
-    expect(wrangler).toContain('"API_ORIGIN": "https://hyre-worker-nestjs-production.fly.dev"');
+    expect(wrangler).toContain('"API_ORIGIN": "https://api.tripdly.com"');
     expect(wrangler).toContain('"APP_ENV": "production"');
     expect(wrangler).toContain('"DEPLOYMENT_COMMIT": "local"');
     expect(wrangler).toContain('"DEPLOYMENT_VERSION": "local"');

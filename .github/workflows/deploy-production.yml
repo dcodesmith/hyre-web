@@ -181,7 +181,7 @@ jobs:
         run: |
           node scripts/smoke-preview.mjs \
             "$PRODUCTION_WORKER_ORIGIN" \
-            https://hyre-worker-nestjs-production.fly.dev \
+            https://api.tripdly.com \
             production
 
   release:
