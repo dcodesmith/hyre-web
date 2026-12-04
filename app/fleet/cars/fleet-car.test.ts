@@ -9,6 +9,7 @@ import {
   ineligibleFleetVehicleMessage,
   needsFleetCarOnboarding,
   soleOwnerDriverCar,
+  summarizeFleetCars,
 } from "./fleet-car";
 
 const fleetCar = {
@@ -291,5 +292,33 @@ describe("fleet car year eligibility", () => {
     expect(ineligibleFleetVehicleMessage(2011)).toBe(
       "This vehicle is not eligible. Use a vehicle from 2011 or newer, or check the plate and try again.",
     );
+  });
+});
+
+describe("summarizeFleetCars", () => {
+  it("counts total, available, booked, and maintenance cars", () => {
+    expect(
+      summarizeFleetCars([
+        { status: "AVAILABLE" },
+        { status: "AVAILABLE" },
+        { status: "BOOKED" },
+        { status: "HOLD" },
+        { status: "IN_SERVICE" },
+      ]),
+    ).toEqual({
+      total: 5,
+      available: 2,
+      booked: 1,
+      maintenance: 1,
+    });
+  });
+
+  it("returns zeroes for an empty fleet", () => {
+    expect(summarizeFleetCars([])).toEqual({
+      total: 0,
+      available: 0,
+      booked: 0,
+      maintenance: 0,
+    });
   });
 });

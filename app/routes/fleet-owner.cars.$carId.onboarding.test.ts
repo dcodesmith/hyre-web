@@ -209,10 +209,10 @@ describe("fleet-owner car onboarding route", () => {
     } as never);
 
     expect(getFleetCar).toHaveBeenCalledWith({ request, carId: CAR_ID });
-    expect(result).toEqual({ car: fleetCar });
+    expect(result).toEqual({ car: fleetCar, submitted: false });
   });
 
-  it("redirects already-submitted cars to car detail", async () => {
+  it("redirects already-submitted cars to car detail when submitted flag is absent", async () => {
     getFleetCar.mockResolvedValueOnce({
       data: { ...fleetCar, submittedAt: "2026-09-07T12:00:00.000Z" },
     });
@@ -225,6 +225,20 @@ describe("fleet-owner car onboarding route", () => {
     } as never);
 
     expectRedirect(result, CAR_DETAIL_PATH);
+  });
+
+  it("returns submitted confirmation state when submitted=1 on an already-submitted car", async () => {
+    const submittedCar = { ...fleetCar, submittedAt: "2026-09-07T12:00:00.000Z" };
+    getFleetCar.mockResolvedValueOnce({ data: submittedCar });
+    const request = new Request(`https://tripdly.com${ONBOARDING_PATH}?submitted=1`);
+
+    const result = await loader({
+      request,
+      params: { carId: CAR_ID },
+      context: {},
+    } as never);
+
+    expect(result).toEqual({ car: submittedCar, submitted: true });
   });
 
   it("uploads registration, MOT, and insurance PDFs, then redirects back to onboarding", async () => {
@@ -286,7 +300,7 @@ describe("fleet-owner car onboarding route", () => {
     });
   });
 
-  it("saves coerced pricing, then redirects back to onboarding", async () => {
+  it("saves coerced pricing, submits the car, and redirects to the submitted confirmation", async () => {
     const { request, result } = await runAction(validPricingFields);
 
     expect(updateFleetDraftCarPricing).toHaveBeenCalledWith({
@@ -294,7 +308,8 @@ describe("fleet-owner car onboarding route", () => {
       carId: CAR_ID,
       body: pricing,
     });
-    expectRedirect(result, ONBOARDING_PATH);
+    expect(submitFleetCar).toHaveBeenCalledWith({ request, carId: CAR_ID });
+    expectRedirect(result, `${ONBOARDING_PATH}?submitted=1`);
   });
 
   it("returns a 400 for an unsupported intent instead of a gateway error", async () => {
@@ -307,11 +322,11 @@ describe("fleet-owner car onboarding route", () => {
     expect(JSON.stringify(result)).not.toContain(CAR_ONBOARDING_RETRY);
   });
 
-  it("submits the car and redirects to car detail", async () => {
+  it("submits the car and redirects to the submitted confirmation", async () => {
     const { request, result } = await runAction({ intent: "submit-car" });
 
     expect(submitFleetCar).toHaveBeenCalledWith({ request, carId: CAR_ID });
-    expectRedirect(result, CAR_DETAIL_PATH);
+    expectRedirect(result, `${ONBOARDING_PATH}?submitted=1`);
   });
 
   it.each([

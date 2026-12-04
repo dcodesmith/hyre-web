@@ -14,6 +14,25 @@ export function soleOwnerDriverCar<T>(isOwnerDriver: boolean, cars: readonly T[]
   return isOwnerDriver && cars.length === 1 ? (cars[0] ?? null) : null;
 }
 
+export function summarizeFleetCars(cars: readonly Pick<FleetCar, "status">[]) {
+  let available = 0;
+  let booked = 0;
+  let maintenance = 0;
+
+  for (const car of cars) {
+    if (car.status === "AVAILABLE") available += 1;
+    else if (car.status === "BOOKED") booked += 1;
+    else if (car.status === "IN_SERVICE") maintenance += 1;
+  }
+
+  return {
+    available,
+    booked,
+    maintenance,
+    total: cars.length,
+  };
+}
+
 const statusLabels: Record<FleetCarStatus, string> = {
   AVAILABLE: "Available",
   BOOKED: "Booked",
