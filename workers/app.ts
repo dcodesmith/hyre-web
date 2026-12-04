@@ -27,12 +27,18 @@ function optimizeHtmlResponse(response: Response): Response {
 }
 
 function isCacheablePublicRequest(request: Request, env: Env): boolean {
-  return (
-    env.APP_ENV === "production" &&
-    request.method.toUpperCase() === "GET" &&
-    !request.headers.get("cookie") &&
-    !request.headers.get("authorization")
-  );
+  if (
+    env.APP_ENV !== "production" ||
+    request.method.toUpperCase() !== "GET" ||
+    request.headers.get("cookie") ||
+    request.headers.get("authorization") ||
+    request.headers.get("sec-fetch-dest") === "empty"
+  ) {
+    return false;
+  }
+
+  const url = new URL(request.url);
+  return !url.pathname.endsWith(".data") && !url.searchParams.has("_routes");
 }
 
 function isCacheablePublicResponse(response: Response): boolean {

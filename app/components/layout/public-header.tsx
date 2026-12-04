@@ -12,16 +12,25 @@ const LazySearchModal = lazy(() =>
   import("~/search/search-modal").then((mod) => ({ default: mod.SearchModal })),
 );
 
-const searchModalFallback = (
-  <output
-    aria-label="Loading search"
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-  >
-    <span className="rounded-xl bg-white px-4 py-3 text-sm font-medium text-gray-900 shadow-lg">
-      Loading search…
-    </span>
-  </output>
-);
+function SearchModalFallback({ onClose }: { readonly onClose: () => void }) {
+  return (
+    <output
+      aria-label="Loading search"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+    >
+      <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-medium text-gray-900 shadow-lg">
+        <span>Loading search…</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Cancel
+        </button>
+      </div>
+    </output>
+  );
+}
 
 export function PublicHeader({ user }: { readonly user: User | null }) {
   const { pathname } = useLocation();
@@ -86,7 +95,7 @@ export function PublicHeader({ user }: { readonly user: User | null }) {
         }
       />
       {isSearchModalOpen ? (
-        <Suspense fallback={searchModalFallback}>
+        <Suspense fallback={<SearchModalFallback onClose={() => setIsSearchModalOpen(false)} />}>
           <LazySearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
         </Suspense>
       ) : null}
