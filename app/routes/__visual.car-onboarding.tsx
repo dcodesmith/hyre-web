@@ -120,6 +120,8 @@ function carForStep(step: string | null): FleetCar {
 
 export default function CarOnboardingFixture() {
   const [searchParams] = useSearchParams();
+  const submitted =
+    searchParams.get("submitted") === "true" || searchParams.get("step") === "submitted";
   const actionData =
     searchParams.get("error") === "true"
       ? {
@@ -129,6 +131,10 @@ export default function CarOnboardingFixture() {
       : undefined;
 
   return (
-    <FleetCarOnboardingPage actionData={actionData} car={carForStep(searchParams.get("step"))} />
+    <FleetCarOnboardingPage
+      actionData={actionData}
+      car={carForStep(searchParams.get("step"))}
+      submitted={submitted}
+    />
   );
 }

@@ -11,6 +11,10 @@ function visualFleetTitle(pathname: string) {
     return "Dashboard";
   }
 
+  if (pathname.includes("fleet-cars")) {
+    return "Cars";
+  }
+
   if (pathname.includes("owner-car")) {
     return "Your car";
   }

@@ -42,10 +42,16 @@ export function headers() {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { data: car } = await getFleetCar({ request, carId: params.carId });
+  const submitted = new URL(request.url).searchParams.get("submitted") === "1";
+
   if (car.submittedAt) {
+    if (submitted) {
+      return { car, submitted: true };
+    }
     return redirect(`/fleet-owner/cars/${car.id}`, { headers: NO_STORE });
   }
-  return { car };
+
+  return { car, submitted: false };
 }
 
 function invalid(error: string, status: number = HTTP_STATUS.BAD_REQUEST) {
@@ -83,8 +89,10 @@ function failure(error: unknown) {
   );
 }
 
-function onboardingPath(carId: string) {
-  return `/fleet-owner/cars/${carId}/onboarding`;
+function onboardingPath(carId: string, submitted = false) {
+  return submitted
+    ? `/fleet-owner/cars/${carId}/onboarding?submitted=1`
+    : `/fleet-owner/cars/${carId}/onboarding`;
 }
 
 async function uploadDocuments(request: Request, carId: string, formData: FormData) {
@@ -105,13 +113,14 @@ async function uploadImages(request: Request, carId: string, formData: FormData)
   return redirect(onboardingPath(carId), { headers: NO_STORE });
 }
 
-async function savePricing(request: Request, carId: string, formData: FormData) {
+async function savePricingAndSubmit(request: Request, carId: string, formData: FormData) {
   const submission = parseWithZod(formData, { schema: carOnboardingPricingFormSchema });
   if (submission.status !== "success") {
     return invalidSubmission("save-pricing", submission);
   }
   await updateFleetDraftCarPricing({ request, carId, body: submission.value });
-  return redirect(onboardingPath(carId), { headers: NO_STORE });
+  await submitFleetCar({ request, carId });
+  return redirect(onboardingPath(carId, true), { headers: NO_STORE });
 }
 
 async function executeAction(
@@ -126,10 +135,10 @@ async function executeAction(
     case "upload-images":
       return uploadImages(request, carId, formData);
     case "save-pricing":
-      return savePricing(request, carId, formData);
+      return savePricingAndSubmit(request, carId, formData);
     case "submit-car":
       await submitFleetCar({ request, carId });
-      return redirect(`/fleet-owner/cars/${carId}`, { headers: NO_STORE });
+      return redirect(onboardingPath(carId, true), { headers: NO_STORE });
     default:
       return invalid("Unsupported car onboarding step.");
   }
@@ -158,5 +167,11 @@ export default function FleetOwnerCarOnboardingRoute({
   actionData,
   loaderData,
 }: Route.ComponentProps) {
-  return <FleetCarOnboardingPage actionData={actionData} car={loaderData.car} />;
+  return (
+    <FleetCarOnboardingPage
+      actionData={actionData}
+      car={loaderData.car}
+      submitted={loaderData.submitted}
+    />
+  );
 }

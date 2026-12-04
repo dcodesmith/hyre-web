@@ -1,43 +1,50 @@
-import {
-  type FieldMetadata,
-  getFormProps,
-  getInputProps,
-  getSelectProps,
-  useForm,
-} from "@conform-to/react";
+import { type FieldMetadata, getFormProps, getInputProps, useForm } from "@conform-to/react";
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
-import { CircleDollarSignIcon, SaveIcon } from "lucide-react";
 import { useState } from "react";
 import { Form, useNavigation } from "react-router";
+
 import type { FleetCar } from "~/api/fleet/cars/schema";
 import { FormError } from "~/components/forms/form-primitives";
 import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui/field";
+import { Checkbox } from "~/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
 import {
   carOnboardingPricingFormSchema,
   type FleetCarOnboardingActionData,
 } from "./car-onboarding-form-schema";
 import { getFleetCarServiceTierLabel, getFleetCarVehicleTypeLabel } from "./fleet-car";
 
-const selectClassName =
-  "h-10 w-full min-w-0 rounded-sm border bg-background px-3 text-foreground text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-
-const rateFields = [
-  ["hourlyRate", "Hourly rate"],
-  ["dayRate", "Daily rate (12 hours)"],
-  ["nightRate", "Nightly rate (11pm to 5am)"],
-  ["fullDayRate", "Full day rate (24 hours)"],
-  ["airportPickupRate", "Airport pickup rate"],
-] as const;
+const VEHICLE_TYPES = ["SEDAN", "SUV", "VAN", "CROSSOVER"] as const;
+const SERVICE_TIERS = ["STANDARD", "EXECUTIVE", "LUXURY", "ULTRA_LUXURY"] as const;
 
 type Props = {
   readonly actionData?: FleetCarOnboardingActionData;
   readonly car: FleetCar;
 };
 
-function RateField({ field, label }: { readonly field: FieldMetadata; readonly label: string }) {
+function RateField({
+  description,
+  field,
+  label,
+}: {
+  readonly description?: string;
+  readonly field: FieldMetadata;
+  readonly label: string;
+}) {
   return (
     <Field data-invalid={Boolean(field.errors)}>
       <FieldLabel htmlFor={field.id}>{label}</FieldLabel>
@@ -47,33 +54,51 @@ function RateField({ field, label }: { readonly field: FieldMetadata; readonly l
         inputMode="numeric"
         autoComplete="off"
         min={1}
+        placeholder="Enter amount"
         aria-invalid={field.errors ? true : undefined}
       />
-      <FieldError id={field.errorId} errors={field.errors} />
+      {description ? <FieldDescription className="text-xs">{description}</FieldDescription> : null}
+      <FieldError id={field.errorId} errors={field.errors?.map((message) => ({ message }))} />
     </Field>
   );
 }
 
 function EnumSelectField({
+  defaultValue,
   field,
   label,
   options,
 }: {
-  readonly field: FieldMetadata;
+  readonly defaultValue: string;
+  readonly field: FieldMetadata<string>;
   readonly label: string;
   readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>;
 }) {
   return (
     <Field data-invalid={Boolean(field.errors)}>
       <FieldLabel htmlFor={field.id}>{label}</FieldLabel>
-      <select {...getSelectProps(field)} className={selectClassName}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <FieldError id={field.errorId} errors={field.errors} />
+      <Select
+        key={field.key}
+        name={field.name}
+        defaultValue={typeof field.initialValue === "string" ? field.initialValue : defaultValue}
+      >
+        <SelectTrigger
+          id={field.id}
+          className="w-full rounded-sm data-[size=default]:h-10"
+          aria-invalid={field.errors ? true : undefined}
+          aria-describedby={field.errors ? field.errorId : undefined}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldError id={field.errorId} errors={field.errors?.map((message) => ({ message }))} />
     </Field>
   );
 }
@@ -111,106 +136,112 @@ export function CarPricingStep({ actionData, car }: Props) {
   );
 
   return (
-    <Card className="rounded-sm">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <CircleDollarSignIcon className="size-5 text-muted-foreground" aria-hidden="true" />
-          <CardTitle>
-            <h3>Pricing</h3>
-          </CardTitle>
+    <Form method="post" {...getFormProps(form)} className="flex flex-col gap-12">
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-xl leading-7 font-semibold text-foreground">Pricing setup</h3>
+          <p className="text-sm leading-5 text-muted-foreground">
+            Set the base rates customers will see for this car
+          </p>
         </div>
-        <CardDescription>Set the base rates customers will see for this car.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form method="post" {...getFormProps(form)} className="space-y-5">
-          <input type="hidden" name="intent" value="save-pricing" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            {rateFields.map(([name, label]) => (
-              <RateField key={name} field={fields[name]} label={label} />
-            ))}
-            <EnumSelectField
-              field={fields.vehicleType}
-              label="Vehicle type"
-              options={(["SEDAN", "SUV", "VAN", "CROSSOVER"] as const).map((value) => ({
-                value,
-                label: getFleetCarVehicleTypeLabel(value),
-              }))}
-            />
-            <EnumSelectField
-              field={fields.serviceTier}
-              label="Service tier"
-              options={(["STANDARD", "EXECUTIVE", "LUXURY", "ULTRA_LUXURY"] as const).map(
-                (value) => ({
-                  value,
-                  label: getFleetCarServiceTierLabel(value),
-                }),
-              )}
-            />
-            <Field data-invalid={Boolean(fields.passengerCapacity.errors)}>
-              <FieldLabel htmlFor={fields.passengerCapacity.id}>Passenger capacity</FieldLabel>
-              <Input
-                {...getInputProps(fields.passengerCapacity, { type: "number" })}
-                className="h-10 rounded-sm"
-                inputMode="numeric"
-                autoComplete="off"
-                min={4}
-                max={60}
-                readOnly={car.passengerCapacity != null}
-                aria-invalid={fields.passengerCapacity.errors ? true : undefined}
-              />
-              <FieldDescription>
-                {car.passengerCapacity == null
-                  ? "Required. Enter how many passengers this car seats."
-                  : "Confirmed from the vehicle check and cannot be changed."}
-              </FieldDescription>
-              <FieldError
-                id={fields.passengerCapacity.errorId}
-                errors={fields.passengerCapacity.errors}
-              />
-            </Field>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex items-center gap-3 self-center text-sm font-medium">
-              <input
-                type="checkbox"
-                name={fields.pricingIncludesFuel.name}
-                checked={includesFuel}
-                onChange={(event) => setIncludesFuel(event.target.checked)}
-                className="size-4"
-              />
-              <span>Pricing includes fuel</span>
-            </label>
-            {includesFuel ? null : (
-              <Field data-invalid={Boolean(fields.fuelUpgradeRate.errors)}>
-                <FieldLabel htmlFor={fields.fuelUpgradeRate.id}>Fuel upgrade rate</FieldLabel>
-                <Input
-                  {...getInputProps(fields.fuelUpgradeRate, { type: "number" })}
-                  className="h-10 rounded-sm"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  min={1}
-                  aria-invalid={fields.fuelUpgradeRate.errors ? true : undefined}
-                />
-                <FieldDescription>Required when the base prices exclude fuel.</FieldDescription>
-                <FieldError
-                  id={fields.fuelUpgradeRate.errorId}
-                  errors={fields.fuelUpgradeRate.errors}
-                />
-              </Field>
-            )}
-          </div>
-          {includesFuel ? (
-            <input type="hidden" name={fields.fuelUpgradeRate.name} value="" />
-          ) : null}
-          <FormError id={form.errorId} errors={form.errors} />
+        <input type="hidden" name="intent" value="save-pricing" />
 
-          <Button type="submit" disabled={pending} aria-live="polite">
-            <SaveIcon data-icon="inline-start" aria-hidden="true" />
-            {pending ? "Saving Pricing…" : "Save Pricing"}
-          </Button>
-        </Form>
-      </CardContent>
-    </Card>
+        <div className="grid grid-cols-2 gap-4">
+          <EnumSelectField
+            defaultValue={car.vehicleType}
+            field={fields.vehicleType}
+            label="Vehicle type"
+            options={VEHICLE_TYPES.map((value) => ({
+              value,
+              label: getFleetCarVehicleTypeLabel(value),
+            }))}
+          />
+          <EnumSelectField
+            defaultValue={car.serviceTier}
+            field={fields.serviceTier}
+            label="Service tier"
+            options={SERVICE_TIERS.map((value) => ({
+              value,
+              label: getFleetCarServiceTierLabel(value),
+            }))}
+          />
+        </div>
+
+        <Field data-invalid={Boolean(fields.passengerCapacity.errors)}>
+          <FieldLabel htmlFor={fields.passengerCapacity.id}>Passenger capacity</FieldLabel>
+          <Input
+            {...getInputProps(fields.passengerCapacity, { type: "number" })}
+            className="h-10 rounded-sm read-only:bg-muted/40"
+            inputMode="numeric"
+            autoComplete="off"
+            min={4}
+            max={60}
+            readOnly={car.passengerCapacity != null}
+            aria-invalid={fields.passengerCapacity.errors ? true : undefined}
+          />
+          <FieldDescription className="text-xs">
+            {car.passengerCapacity == null
+              ? "Required. Enter how many passengers this car seats."
+              : "Confirmed from vehicle check and cannot be changed"}
+          </FieldDescription>
+          <FieldError
+            id={fields.passengerCapacity.errorId}
+            errors={fields.passengerCapacity.errors?.map((message) => ({ message }))}
+          />
+        </Field>
+
+        <RateField field={fields.hourlyRate} label="Hourly rate" />
+
+        <div className="grid grid-cols-2 gap-4">
+          <RateField field={fields.dayRate} label="Daily rate (12 hours)" />
+          <RateField field={fields.fullDayRate} label="Full day rate (24 hours)" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <RateField field={fields.nightRate} label="Night rate (11pm to 5am)" />
+          <RateField field={fields.airportPickupRate} label="Airport pickup rate" />
+        </div>
+
+        <Field orientation="horizontal">
+          <input
+            type="hidden"
+            name={fields.pricingIncludesFuel.name}
+            value={includesFuel ? "on" : ""}
+          />
+          <Checkbox
+            id={fields.pricingIncludesFuel.id}
+            checked={includesFuel}
+            onCheckedChange={(checked) => setIncludesFuel(checked === true)}
+          />
+          <FieldContent>
+            <FieldLabel htmlFor={fields.pricingIncludesFuel.id} className="font-normal">
+              Pricing includes fuel
+            </FieldLabel>
+          </FieldContent>
+        </Field>
+
+        {includesFuel ? (
+          <input type="hidden" name={fields.fuelUpgradeRate.name} value="" />
+        ) : (
+          <RateField
+            description="Required when base price excludes fuel"
+            field={fields.fuelUpgradeRate}
+            label="Fuel upgrade rate"
+          />
+        )}
+
+        <FormError id={form.errorId} errors={form.errors} />
+      </div>
+
+      <Button
+        type="submit"
+        disabled={pending}
+        aria-live="polite"
+        className="h-12 w-full rounded-md"
+      >
+        {pending ? "Submitting details…" : "Submit details"}
+      </Button>
+    </Form>
   );
 }
