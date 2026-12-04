@@ -103,7 +103,7 @@ function StoreBadge({
   readonly title: string;
 }) {
   return (
-    <div className="inline-flex items-center gap-[11.55px] rounded-[7.7px] bg-white/5 px-[11.55px] py-[7.7px] font-[Outfit,var(--font-sans)] text-white lg:gap-[12.965px] lg:rounded-[8.643px] lg:px-[12.965px] lg:py-[8.643px]">
+    <div className="inline-flex items-center gap-[11.55px] rounded-[7.7px] bg-white/5 px-[11.55px] py-[7.7px] font-sans text-white lg:gap-[12.965px] lg:rounded-[8.643px] lg:px-[12.965px] lg:py-[8.643px]">
       <img
         src={src}
         alt=""

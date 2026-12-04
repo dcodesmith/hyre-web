@@ -12,9 +12,13 @@ import { ForbiddenPage } from "~/components/errors/forbidden-page";
 import { NotFoundPage } from "~/components/errors/not-found-page";
 import { ServerErrorPage } from "~/components/errors/server-error-page";
 import type { Route } from "./+types/root";
-import "./app.css";
+import appStylesheetUrl from "./app.css?url";
+
+const GOOGLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Geist:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
 
 export const links: Route.LinksFunction = () => [
+  { rel: "stylesheet", href: appStylesheetUrl },
   { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.svg" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -22,10 +26,6 @@ export const links: Route.LinksFunction = () => [
     rel: "preconnect",
     href: "https://fonts.gstatic.com",
     crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Geist:wght@400;500;600&family=Outfit:wght@400;600&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap",
   },
 ];
 
@@ -41,6 +41,23 @@ export function Layout({ children }: LayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <link
+          id="google-fonts"
+          rel="stylesheet"
+          media="print"
+          href={GOOGLE_FONTS_URL}
+          suppressHydrationWarning
+        />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: non-blocking font stylesheet activation
+          dangerouslySetInnerHTML={{
+            __html:
+              "var l=document.getElementById('google-fonts');if(l){l.onload=function(){l.media='all'};if(l.sheet)l.media='all';}",
+          }}
+        />
+        <noscript>
+          <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
+        </noscript>
       </head>
       <body className="h-full bg-background">
         {children}

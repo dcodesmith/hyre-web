@@ -1,8 +1,14 @@
 import { createElement, type ReactNode } from "react";
 import type { DateRange } from "react-day-picker";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_BOOKING_TYPE } from "~/booking/types";
+
+async function renderMarkup(element: ReactNode): Promise<string> {
+  const stream = await renderToReadableStream(element);
+  await stream.allReady;
+  return new Response(stream).text();
+}
 
 const dialogOpenState = vi.hoisted(() => ({
   forceOpen: false,
@@ -63,8 +69,8 @@ describe("search date pickers", () => {
     dialogOpenState.setOpen.mockReset();
   });
 
-  it("wires the range trigger to When / Add dates and dialog field labels", () => {
-    const markup = renderToStaticMarkup(
+  it("wires the range trigger to When / Add dates and dialog field labels", async () => {
+    const markup = await renderMarkup(
       createElement(SearchDateRangePicker, {
         bookingType: DAY_BOOKING_TYPE,
         fromDate: undefined,
@@ -80,8 +86,8 @@ describe("search date pickers", () => {
     expect(markup).not.toContain('data-calendar="range"');
   });
 
-  it("shows a formatted range on the trigger when dates are selected", () => {
-    const markup = renderToStaticMarkup(
+  it("shows a formatted range on the trigger when dates are selected", async () => {
+    const markup = await renderMarkup(
       createElement(SearchDateRangePicker, {
         bookingType: DAY_BOOKING_TYPE,
         fromDate,
@@ -94,8 +100,8 @@ describe("search date pickers", () => {
     expect(markup).not.toContain("Add dates");
   });
 
-  it("wires the single-date trigger to When / Add date", () => {
-    const markup = renderToStaticMarkup(
+  it("wires the single-date trigger to When / Add date", async () => {
+    const markup = await renderMarkup(
       createElement(SearchSingleDatePicker, {
         bookingType: DAY_BOOKING_TYPE,
         date: undefined,
@@ -108,10 +114,10 @@ describe("search date pickers", () => {
     expect(markup).not.toContain('data-calendar="single"');
   });
 
-  it("mounts the range calendar only while the dialog is open", () => {
+  it("mounts the range calendar only while the dialog is open", async () => {
     dialogOpenState.forceOpen = true;
 
-    const markup = renderToStaticMarkup(
+    const markup = await renderMarkup(
       createElement(SearchDateRangePicker, {
         bookingType: DAY_BOOKING_TYPE,
         fromDate: undefined,
@@ -124,11 +130,11 @@ describe("search date pickers", () => {
     expect(capturedCalendar?.mode).toBe("range");
   });
 
-  it("forwards range selection and closes only after an end date is chosen", () => {
+  it("forwards range selection and closes only after an end date is chosen", async () => {
     const onRangeChange = vi.fn();
     dialogOpenState.forceOpen = true;
 
-    renderToStaticMarkup(
+    await renderMarkup(
       createElement(SearchDateRangePicker, {
         bookingType: DAY_BOOKING_TYPE,
         fromDate: undefined,
@@ -149,12 +155,12 @@ describe("search date pickers", () => {
     expect(dialogOpenState.setOpen).toHaveBeenCalledWith(false);
   });
 
-  it("starts a fresh range when editing completed dates", () => {
+  it("starts a fresh range when editing completed dates", async () => {
     const onRangeChange = vi.fn();
     const laterDate = new Date("2026-08-24T10:00:00+01:00");
     dialogOpenState.forceOpen = true;
 
-    renderToStaticMarkup(
+    await renderMarkup(
       createElement(SearchDateRangePicker, {
         bookingType: DAY_BOOKING_TYPE,
         fromDate,
@@ -168,11 +174,11 @@ describe("search date pickers", () => {
     expect(dialogOpenState.setOpen).not.toHaveBeenCalledWith(false);
   });
 
-  it("forwards single-date selection and closes after a date is chosen", () => {
+  it("forwards single-date selection and closes after a date is chosen", async () => {
     const onDateChange = vi.fn();
     dialogOpenState.forceOpen = true;
 
-    renderToStaticMarkup(
+    await renderMarkup(
       createElement(SearchSingleDatePicker, {
         bookingType: DAY_BOOKING_TYPE,
         date: undefined,

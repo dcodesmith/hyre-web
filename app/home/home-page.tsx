@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowRight, ChevronLeft, ChevronRight, Fingerprint, ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { CarCategoriesResponse, CarCategory, PublicCar } from "~/api/cars/schema";
 import { CarDomain } from "~/car/car-domain";
@@ -17,8 +17,11 @@ import { getHeroHeightClasses, useHeroScroll } from "~/hooks/use-hero-scroll";
 import { AiSearchModal } from "~/search/ai-search-modal";
 import { CompactSearchBar } from "~/search/compact-search-bar";
 import { SearchForm } from "~/search/search-form";
-import { SearchModal } from "~/search/search-modal";
 import { HomeStructuredData } from "~/seo/structured-data";
+
+const LazySearchModal = lazy(() =>
+  import("~/search/search-modal").then((mod) => ({ default: mod.SearchModal })),
+);
 
 interface HomePageProps {
   readonly fleet: CarCategoriesResponse | null;
@@ -28,7 +31,6 @@ interface VehicleSectionProps {
   readonly cars: readonly PublicCar[];
   readonly href: string;
   readonly id?: string;
-  readonly priority?: boolean;
   readonly title: string;
 }
 
@@ -63,7 +65,7 @@ function CategoryPills({ categories }: CategoryPillsProps) {
   );
 }
 
-function VehicleSection({ cars, href, id, priority = false, title }: VehicleSectionProps) {
+function VehicleSection({ cars, href, id, title }: VehicleSectionProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   if (cars.length === 0) {
@@ -78,7 +80,10 @@ function VehicleSection({ cars, href, id, priority = false, title }: VehicleSect
   };
 
   return (
-    <section id={id} className="relative mx-auto max-w-350 scroll-mt-20 px-6 md:px-8">
+    <section
+      id={id}
+      className="relative mx-auto max-w-350 scroll-mt-20 px-6 [content-visibility:auto] [contain-intrinsic-size:auto_360px] md:px-8"
+    >
       <div className="mb-2 flex items-center justify-between">
         <Link
           to={href}
@@ -114,8 +119,8 @@ function VehicleSection({ cars, href, id, priority = false, title }: VehicleSect
         ref={scrollContainerRef}
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth scrollbar-hide md:gap-6"
       >
-        {cars.map((car, index) => (
-          <VehicleCard key={car.id} car={car} priority={priority && index < 4} />
+        {cars.map((car) => (
+          <VehicleCard key={car.id} car={car} />
         ))}
       </div>
     </section>
@@ -157,24 +162,17 @@ function FleetSections({ fleet }: FleetSectionsProps) {
         title="On Sale"
         href="/search?dealsOnly=true"
         cars={onSaleCars}
-        priority={onSaleCars.length > 0}
       />
-      {fleet.categories.map((category, index) => (
+      {fleet.categories.map((category) => (
         <VehicleSection
           key={category.name}
           id={getCategorySectionId(category)}
           title={category.title}
           href={buildCategorySearchPath(category)}
           cars={category.cars}
-          priority={onSaleCars.length === 0 && index === 0}
         />
       ))}
-      <VehicleSection
-        title="All vehicles"
-        href="/search"
-        cars={fleet.allCars}
-        priority={fleet.categories.length === 0}
-      />
+      <VehicleSection title="All vehicles" href="/search" cars={fleet.allCars} />
     </>
   );
 }
@@ -196,7 +194,9 @@ export function HomePage({ fleet }: HomePageProps) {
       ) : null}
 
       {isSearchModalOpen ? (
-        <SearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
+        <Suspense fallback={null}>
+          <LazySearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
+        </Suspense>
       ) : null}
 
       <section
