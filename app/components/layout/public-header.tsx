@@ -7,30 +7,11 @@ import { BrandLink } from "~/components/layout/brand-link";
 import { useHeroScroll } from "~/hooks/use-hero-scroll";
 import { CompactSearchBar } from "~/search/compact-search-bar";
 import { SearchForm } from "~/search/search-form";
+import { SearchModalFallback } from "~/search/search-modal-fallback";
 
 const LazySearchModal = lazy(() =>
   import("~/search/search-modal").then((mod) => ({ default: mod.SearchModal })),
 );
-
-function SearchModalFallback({ onClose }: { readonly onClose: () => void }) {
-  return (
-    <output
-      aria-label="Loading search"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-    >
-      <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-medium text-gray-900 shadow-lg">
-        <span>Loading search…</span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Cancel
-        </button>
-      </div>
-    </output>
-  );
-}
 
 export function PublicHeader({ user }: { readonly user: User | null }) {
   const { pathname } = useLocation();
