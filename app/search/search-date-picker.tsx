@@ -256,7 +256,7 @@ export function SearchDateRangePicker({
         aria-describedby={undefined}
         showCloseButton={false}
         overlayClassName={dateDialogOverlayClassName}
-        className={cn(mobileDateDialogClassName, "md:h-[435px] md:w-[589px] md:max-w-[589px]")}
+        className={cn(mobileDateDialogClassName, "md:h-auto md:w-[589px] md:max-w-[589px]")}
       >
         <DialogTitle className="sr-only">Select booking dates</DialogTitle>
         <SearchSheetClose className="-top-10 right-0 md:hidden" label="Close date picker" />
