@@ -23,12 +23,15 @@ import { PaginationControl } from "~/search/pagination-control";
 import { SearchFilters } from "~/search/search-filters";
 import { buildResultsHeading } from "~/search/search-heading";
 import { SearchModal } from "~/search/search-modal";
+import { SearchSortControl } from "~/search/search-sort";
 import {
   clearSearchFiltersPath,
   countActiveSearchFilters,
+  DEFAULT_SEARCH_SORT,
   parseSearchFilters,
   parseSearchUrl,
   searchResultsIdentity,
+  searchSortLabels,
 } from "~/search/search-url";
 
 interface SearchPageProps {
@@ -201,14 +204,24 @@ function SearchResults({
   return (
     <>
       <div className="flex items-center justify-between gap-4 py-0 pb-2 sm:py-4 md:mb-4 md:py-0">
-        <h1 className="m-0 font-semibold leading-5">
-          {isUpdatingResults ? <Skeleton className="h-5 w-32" /> : resultsHeading}
-        </h1>
-        <SearchFilters
-          facets={result.facets}
-          bookingType={bookingType}
-          activeFilterCount={activeFilterCount}
-        />
+        <div className="min-w-0">
+          <h1 className="m-0 font-semibold leading-5">
+            {isUpdatingResults ? <Skeleton className="h-5 w-32" /> : resultsHeading}
+          </h1>
+          {!isUpdatingResults && query.sort !== DEFAULT_SEARCH_SORT ? (
+            <p className="mt-1 text-xs text-muted-foreground md:hidden">
+              Sorted by: {searchSortLabels[query.sort]}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <SearchSortControl sort={query.sort} />
+          <SearchFilters
+            facets={result.facets}
+            bookingType={bookingType}
+            activeFilterCount={activeFilterCount}
+          />
+        </div>
       </div>
 
       <PaginationControl
