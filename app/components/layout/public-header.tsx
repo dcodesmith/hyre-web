@@ -12,6 +12,17 @@ const LazySearchModal = lazy(() =>
   import("~/search/search-modal").then((mod) => ({ default: mod.SearchModal })),
 );
 
+const searchModalFallback = (
+  <output
+    aria-label="Loading search"
+    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+  >
+    <span className="rounded-xl bg-white px-4 py-3 text-sm font-medium text-gray-900 shadow-lg">
+      Loading search…
+    </span>
+  </output>
+);
+
 export function PublicHeader({ user }: { readonly user: User | null }) {
   const { pathname } = useLocation();
   const isHeroPage = pathname === "/";
@@ -75,7 +86,7 @@ export function PublicHeader({ user }: { readonly user: User | null }) {
         }
       />
       {isSearchModalOpen ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={searchModalFallback}>
           <LazySearchModal isOpen onClose={() => setIsSearchModalOpen(false)} />
         </Suspense>
       ) : null}

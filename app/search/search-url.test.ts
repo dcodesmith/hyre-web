@@ -52,6 +52,12 @@ describe("search URL contract", () => {
     expect(
       parseSearchUrl(new URLSearchParams("searchId=ffffffff-ffff-ffff-ffff-ffffffffffff")).searchId,
     ).toBe("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    expect(
+      parseSearchUrl(new URLSearchParams("searchId=FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF")).searchId,
+    ).toBeNull();
+    expect(parseSearchUrl(new URLSearchParams(`searchId=${searchId.toUpperCase()}`)).searchId).toBe(
+      searchId.toUpperCase(),
+    );
     expect(parseSearchUrl(new URLSearchParams("searchId=not-a-uuid")).searchId).toBeNull();
   });
 
