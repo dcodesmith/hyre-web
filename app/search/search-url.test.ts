@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   applySearchFiltersToParams,
+  applySearchSortToParams,
   buildBookingTypeSearchPath,
   buildSearchPath,
   clearSearchFiltersPath,
   countActiveSearchFilters,
+  DEFAULT_SEARCH_SORT,
   emptySearchFilters,
   parseSearchUrl,
   searchResultsIdentity,
@@ -238,5 +240,41 @@ describe("search URL contract", () => {
         new URLSearchParams("bookingType=DAY&pickupTime=10%20AM"),
       ),
     ).toBe(false);
+  });
+
+  it("parses, serializes, and revalidates search sort options cleanly", () => {
+    expect(parseSearchUrl(new URLSearchParams("")).sort).toBe(DEFAULT_SEARCH_SORT);
+    expect(parseSearchUrl(new URLSearchParams("sort=price_asc")).sort).toBe("PRICE_ASC");
+    expect(parseSearchUrl(new URLSearchParams("sort=INVALID")).sort).toBe(DEFAULT_SEARCH_SORT);
+
+    const apiParams = toApiSearchParams(parseSearchUrl(new URLSearchParams("sort=PRICE_DESC")));
+    expect(apiParams.get("sort")).toBe("PRICE_DESC");
+
+    const defaultApiParams = toApiSearchParams(
+      parseSearchUrl(new URLSearchParams("sort=RECOMMENDED")),
+    );
+    expect(defaultApiParams.has("sort")).toBe(false);
+
+    const applied = applySearchSortToParams(
+      new URLSearchParams("vehicleType=SUV&page=3&countOnly=1"),
+      "NEWEST",
+    );
+    expect(applied.toString()).toBe("vehicleType=SUV&sort=NEWEST");
+
+    const resetToDefault = applySearchSortToParams(applied, "RECOMMENDED");
+    expect(resetToDefault.toString()).toBe("vehicleType=SUV");
+
+    expect(
+      shouldRevalidateSearch(
+        new URLSearchParams("vehicleType=SUV"),
+        new URLSearchParams("vehicleType=SUV&sort=PRICE_ASC"),
+      ),
+    ).toBe(true);
+    expect(
+      shouldRevalidateSearch(
+        new URLSearchParams("sort=PRICE_ASC&bookingType=DAY"),
+        new URLSearchParams("sort=PRICE_ASC&bookingType=NIGHT"),
+      ),
+    ).toBe(true);
   });
 });

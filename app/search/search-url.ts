@@ -4,9 +4,20 @@ import { formatZonedDate, parseZonedCalendarDate } from "~/time/timezone";
 
 export const VEHICLE_TYPES = ["SEDAN", "SUV", "VAN", "CROSSOVER"] as const;
 export const SERVICE_TIERS = ["STANDARD", "EXECUTIVE", "LUXURY", "ULTRA_LUXURY"] as const;
+export const SEARCH_SORT_OPTIONS = ["RECOMMENDED", "PRICE_ASC", "PRICE_DESC", "NEWEST"] as const;
 
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
 export type ServiceTier = (typeof SERVICE_TIERS)[number];
+export type SearchSort = (typeof SEARCH_SORT_OPTIONS)[number];
+
+export const DEFAULT_SEARCH_SORT: SearchSort = "RECOMMENDED";
+
+export const searchSortLabels: Readonly<Record<SearchSort, string>> = {
+  RECOMMENDED: "Recommended",
+  PRICE_ASC: "Price: Low to high",
+  PRICE_DESC: "Price: High to low",
+  NEWEST: "Newest models",
+};
 
 export const vehicleTypeLabels: Readonly<Record<VehicleType, string>> = {
   SEDAN: "Sedan",
@@ -71,6 +82,7 @@ export interface SearchUrlQuery extends SearchFilterValues {
   bookingType: BookingType | null;
   pickupTime: string | null;
   flightNumber: string | null;
+  sort: SearchSort;
   page: number;
   limit: number;
   countOnly: boolean;
@@ -82,6 +94,16 @@ export function isVehicleType(value: string): value is VehicleType {
 
 export function isServiceTier(value: string): value is ServiceTier {
   return (SERVICE_TIERS as readonly string[]).includes(value);
+}
+
+export function isSearchSort(value: string): value is SearchSort {
+  return (SEARCH_SORT_OPTIONS as readonly string[]).includes(value);
+}
+
+export function parseSearchSort(value: string | null): SearchSort {
+  const normalized = value?.trim().toUpperCase();
+
+  return normalized && isSearchSort(normalized) ? normalized : DEFAULT_SEARCH_SORT;
 }
 
 export function emptySearchFilters(): SearchFilterValues {
@@ -128,6 +150,7 @@ export function parseSearchUrl(searchParams: URLSearchParams): SearchUrlQuery {
     bookingType,
     pickupTime: parsePickupTime(searchParams.get("pickupTime")),
     flightNumber: parseOptionalText(searchParams.get("flightNumber")),
+    sort: parseSearchSort(searchParams.get("sort")),
     page: parseBoundedInt(searchParams.get("page"), DEFAULT_PAGE, 1),
     limit: parseBoundedInt(searchParams.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT),
     countOnly: parseBooleanParam(searchParams.get("countOnly")),
@@ -152,6 +175,17 @@ export function applySearchFiltersToParams(
   return params;
 }
 
+export function applySearchSortToParams(
+  params: URLSearchParams,
+  sort: SearchSort,
+): URLSearchParams {
+  setOrDelete(params, "sort", sort === DEFAULT_SEARCH_SORT ? null : sort);
+  params.delete("page");
+  params.delete("countOnly");
+
+  return params;
+}
+
 export function serializeSearchUrl(query: SearchUrlQuery): URLSearchParams {
   const params = applySearchFiltersToParams(new URLSearchParams(), query);
 
@@ -164,6 +198,7 @@ export function serializeSearchUrl(query: SearchUrlQuery): URLSearchParams {
   setOrDelete(params, "bookingType", query.bookingType);
   setOrDelete(params, "pickupTime", query.pickupTime);
   setOrDelete(params, "flightNumber", query.flightNumber);
+  setOrDelete(params, "sort", query.sort === DEFAULT_SEARCH_SORT ? null : query.sort);
 
   if (query.page > DEFAULT_PAGE) {
     params.set("page", String(query.page));
@@ -229,7 +264,11 @@ export function searchResultsIdentity(searchParams: URLSearchParams): string {
   const query = parseSearchUrl(searchParams);
   const hasDateRange = Boolean(query.from && query.to);
   const bookingTypeAffectsResults =
-    hasDateRange || query.minPrice !== null || query.maxPrice !== null;
+    hasDateRange ||
+    query.minPrice !== null ||
+    query.maxPrice !== null ||
+    query.sort === "PRICE_ASC" ||
+    query.sort === "PRICE_DESC";
 
   return JSON.stringify({
     q: query.q,
@@ -245,6 +284,7 @@ export function searchResultsIdentity(searchParams: URLSearchParams): string {
     minCapacity: query.minCapacity,
     fuelIncluded: query.fuelIncluded,
     dealsOnly: query.dealsOnly,
+    sort: query.sort,
     page: query.page,
     limit: query.limit,
     bookingType: bookingTypeAffectsResults ? query.bookingType : null,
