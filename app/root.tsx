@@ -41,18 +41,10 @@ export function Layout({ children }: LayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
-        <link
-          id="google-fonts"
-          rel="stylesheet"
-          media="print"
-          href={GOOGLE_FONTS_URL}
-          suppressHydrationWarning
-        />
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: non-blocking font stylesheet activation
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: defer webfont stylesheet activation until after load so FCP/LCP are never blocked
           dangerouslySetInnerHTML={{
-            __html:
-              "var l=document.getElementById('google-fonts');if(l){l.onload=function(){l.media='all'};if(l.sheet)l.media='all';}",
+            __html: `window.addEventListener('load',function(){var l=document.createElement('link');l.rel='stylesheet';l.href='${GOOGLE_FONTS_URL}';document.head.appendChild(l);},{once:true});`,
           }}
         />
         <noscript>
