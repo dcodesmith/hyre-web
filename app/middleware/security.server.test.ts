@@ -138,8 +138,9 @@ describe("applyResponsePolicy", () => {
     expect(response.headers.get("server-timing")).toBe("app;dur=12.3");
   });
 
-  it("allows the development R2 image host only for documented non-production APP_ENV values", () => {
+  it("allows each environment's exact R2 image host in img-src", () => {
     const developmentR2Host = "https://pub-7f459f6039f54e9b896f12bc832985f5.r2.dev";
+    const productionR2Host = "https://assets.tripdly.com";
     const developmentImgSrc = `img-src 'self' data: blob: ${developmentR2Host}`;
     const policyCsp = (environment: DeploymentEnvironment) =>
       applyResponsePolicy(new Request("https://hyre.example/"), new Response(null), {
@@ -160,6 +161,7 @@ describe("applyResponsePolicy", () => {
       expect(csp).toContain(developmentImgSrc);
       expect(csp).not.toContain("amazonaws.com");
       expect(sources).toContain(developmentR2Host);
+      expect(sources).not.toContain(productionR2Host);
       expect(sources).not.toContain("https:");
       expect(sources).not.toContain("*.r2.dev");
       expect(csp).not.toContain("*.r2.dev");
@@ -168,7 +170,7 @@ describe("applyResponsePolicy", () => {
     const productionCsp = policyCsp("production");
     const productionSources = imgSrcSources(productionCsp);
 
-    expect(productionSources).toEqual(["'self'", "data:", "blob:"]);
+    expect(productionSources).toEqual(["'self'", "data:", "blob:", productionR2Host]);
     expect(productionCsp).not.toContain("amazonaws.com");
     expect(productionCsp).not.toContain(developmentR2Host);
     expect(productionCsp).not.toContain("*.r2.dev");
@@ -177,6 +179,7 @@ describe("applyResponsePolicy", () => {
 
     expect(unknownEnvironmentCsp).not.toContain("amazonaws.com");
     expect(unknownEnvironmentCsp).not.toContain(developmentR2Host);
+    expect(unknownEnvironmentCsp).not.toContain(productionR2Host);
     expect(imgSrcSources(unknownEnvironmentCsp)).toEqual(["'self'", "data:", "blob:"]);
   });
 
