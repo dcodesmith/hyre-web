@@ -8,6 +8,8 @@ export type ClientErrorMechanism = {
 export type ClientErrorContext = {
   source: string;
   mechanism?: ClientErrorMechanism;
+  componentStack?: string;
+  loggedLocally?: boolean;
 };
 
 export type QueuedClientError = {
@@ -19,6 +21,7 @@ const MAX_QUEUED_ERRORS = 20;
 const SENTRY_META_NAME = "tripdly-sentry";
 
 const queuedErrors: QueuedClientError[] = [];
+const loggedFallbackErrors = new WeakSet<QueuedClientError>();
 let earlyListenersInstalled = false;
 let loadScheduled = false;
 let loadPromise: Promise<void> | null = null;
@@ -78,6 +81,25 @@ function removeEarlyGlobalListeners(): void {
   }
 }
 
+function logFallbackClientError(item: QueuedClientError): void {
+  if (
+    item.context?.loggedLocally ||
+    item.context?.source === "window-error" ||
+    item.context?.source === "unhandled-rejection" ||
+    loggedFallbackErrors.has(item)
+  ) {
+    return;
+  }
+
+  loggedFallbackErrors.add(item);
+
+  if (item.context?.componentStack) {
+    console.error(item.error, item.context.componentStack);
+  } else {
+    console.error(item.error);
+  }
+}
+
 function loadSentryClient(): Promise<void> {
   if (loadPromise) {
     return loadPromise;
@@ -98,6 +120,9 @@ function loadSentryClient(): Promise<void> {
     })
     .catch(() => {
       loadPromise = null;
+      for (const item of queuedErrors) {
+        logFallbackClientError(item);
+      }
     });
 
   return loadPromise;
@@ -116,6 +141,8 @@ export function reportClientError(error: unknown, context?: ClientErrorContext):
 
   if (queuedErrors.length < MAX_QUEUED_ERRORS) {
     queuedErrors.push({ error, context });
+  } else {
+    logFallbackClientError({ error, context });
   }
 
   void loadSentryClient();

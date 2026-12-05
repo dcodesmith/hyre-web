@@ -199,6 +199,56 @@ describe("sentry-bootstrap.client", () => {
       expect.any(Function),
     );
   });
+
+  it("logs queued React errors to console once when chunk load fails or queue overflows", async () => {
+    createDomEnvironment();
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.doMock("./sentry.client", () => {
+      throw new Error("chunk load failed");
+    });
+
+    const bootstrap = await import("./sentry-bootstrap.client");
+
+    const caughtError = new Error("caught render boom");
+    bootstrap.reportClientError(caughtError, {
+      source: "react-caught",
+      componentStack: "\n  at App",
+    });
+
+    const alreadyLoggedError = new Error("already logged in dev");
+    bootstrap.reportClientError(alreadyLoggedError, {
+      source: "react-router-client",
+      loggedLocally: true,
+    });
+
+    await vi.waitFor(() => {
+      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(consoleErrorSpy).toHaveBeenCalledWith(caughtError, "\n  at App");
+
+    // Fill the remaining queue slots up to MAX_QUEUED_ERRORS (20) and trigger a failed retry.
+    const fillerErrors: Error[] = [];
+    for (let i = 0; i < 18; i += 1) {
+      const filler = new Error(`queued-${i}`);
+      fillerErrors.push(filler);
+      bootstrap.reportClientError(filler, { source: "react-caught" });
+    }
+
+    await vi.waitFor(() => {
+      expect(consoleErrorSpy).toHaveBeenCalledTimes(19);
+    });
+    // Original caughtError must not be logged a second time on retry.
+    expect(consoleErrorSpy.mock.calls.filter((call) => call[0] === caughtError)).toHaveLength(1);
+
+    // 21st error overflows MAX_QUEUED_ERRORS and still logs to console immediately.
+    const overflowError = new Error("overflow render error");
+    bootstrap.reportClientError(overflowError, {
+      source: "root-error-boundary",
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(overflowError);
+  });
 });
 
 describe("sentry.client captureLoadedClientError", () => {

@@ -10,22 +10,32 @@ import { HydratedRouter } from "react-router/dom";
 
 import { HTTP_STATUS } from "~/api/http-status";
 import {
+  type ClientErrorContext,
   installEarlyClientErrorCapture,
   readClientSentryConfig,
   reportClientError,
   scheduleSentryClientLoad,
 } from "~/observability/sentry-bootstrap.client";
 
-function logClientErrorLocally(error: unknown, componentStack?: string | null): void {
-  if (!import.meta.env.DEV && readClientSentryConfig()) {
-    return;
+function reportEntryError(
+  error: unknown,
+  context: ClientErrorContext,
+  componentStack?: string | null,
+): void {
+  const loggedLocally = import.meta.env.DEV || !readClientSentryConfig();
+  if (loggedLocally) {
+    if (componentStack) {
+      console.error(error, componentStack);
+    } else {
+      console.error(error);
+    }
   }
 
-  if (componentStack) {
-    console.error(error, componentStack);
-  } else {
-    console.error(error);
-  }
+  reportClientError(error, {
+    ...context,
+    ...(componentStack ? { componentStack } : {}),
+    ...(loggedLocally ? { loggedLocally: true } : {}),
+  });
 }
 
 const performanceInstrumentation: ClientInstrumentation = {
@@ -58,29 +68,34 @@ startTransition(() => {
             return;
           }
 
-          logClientErrorLocally(error, info.errorInfo?.componentStack);
-          reportClientError(error, { source: "react-router-client" });
+          reportEntryError(
+            error,
+            { source: "react-router-client" },
+            info.errorInfo?.componentStack,
+          );
         }}
       />
     </StrictMode>,
     {
       onUncaughtError(error, errorInfo) {
-        logClientErrorLocally(error, errorInfo.componentStack);
-        reportClientError(error, {
-          source: "react-uncaught",
-          mechanism: {
-            handled: false,
-            type: "react.uncaught",
+        reportEntryError(
+          error,
+          {
+            source: "react-uncaught",
+            mechanism: {
+              handled: false,
+              type: "react.uncaught",
+            },
           },
-        });
+          errorInfo.componentStack,
+        );
       },
       onCaughtError(error, errorInfo) {
         if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
           return;
         }
 
-        logClientErrorLocally(error, errorInfo.componentStack);
-        reportClientError(error, { source: "react-caught" });
+        reportEntryError(error, { source: "react-caught" }, errorInfo.componentStack);
       },
     },
   );
