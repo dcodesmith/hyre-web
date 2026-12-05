@@ -1,9 +1,15 @@
 import type { z } from "zod";
+import {
+  beginApiTiming,
+  extractTraceId,
+  logUpstreamApiCall,
+} from "~/middleware/request-timing.server";
 import { HTTP_STATUS } from "./http-status";
 import { normalizeProblemDetails, type ProblemDetails } from "./problem-details";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
-const TRACE_HEADERS = ["x-request-id", "traceparent", "tracestate", "baggage"] as const;
+const MAX_TRACESTATE_LENGTH = 512;
+const SAFE_TRACESTATE_PATTERN = /^[\x20-\x7e]+$/;
 
 export type ApiRequestErrorKind = "aborted" | "contract" | "http" | "network" | "timeout";
 
@@ -67,7 +73,7 @@ export function createApiClient({
 }: ApiClientOptions) {
   const origin = normalizeApiOrigin(apiOrigin);
 
-  async function send(options: ApiFetchOptions, readBody: boolean) {
+  async function send(options: ApiFetchOptions, readBody: boolean, deferSuccessLog = false) {
     const url = buildApiUrl(origin, options.path);
     const hasFormDataBody = options.formData !== undefined;
     const hasJsonBody = options.json !== undefined;
@@ -86,10 +92,15 @@ export function createApiClient({
     const headers = buildHeaders(options, hasJsonBody);
     const requestBody = hasJsonBody ? JSON.stringify(options.json) : options.formData;
     const abort = createAbortContext(options.request?.signal, timeoutMs);
+    const startedAt = performance.now();
+    const finishApiTiming = beginApiTiming(options.request, startedAt);
 
     let response: Response;
     let responseBody: unknown;
     let keepAbortAlive = false;
+    let logStatus: number | undefined;
+    let logOutcome: "ok" | ApiRequestErrorKind = "ok";
+    let durationMs = 0;
 
     try {
       response = await fetchImpl(url, {
@@ -99,46 +110,40 @@ export function createApiClient({
         signal: abort.signal,
         redirect: "manual",
       });
+      logStatus = response.status;
       if (readBody || !response.ok) {
         responseBody = await readResponseBody(response);
       } else {
         keepAbortAlive = true;
       }
+      if (!response.ok) {
+        logOutcome = "http";
+      }
     } catch (cause) {
-      if (abort.didTimeout()) {
-        throw localApiError(
-          "timeout",
-          HTTP_STATUS.GATEWAY_TIMEOUT,
-          "UPSTREAM_TIMEOUT",
-          "Upstream API timeout",
-          "The upstream API response did not complete before the request timed out.",
-          options.path,
-          cause,
-        );
-      }
-
-      if (options.request?.signal.aborted) {
-        throw localApiError(
-          "aborted",
-          HTTP_STATUS.CLIENT_CLOSED_REQUEST,
-          "REQUEST_ABORTED",
-          "Request aborted",
-          "The request was cancelled before the upstream API responded.",
-          options.path,
-          cause,
-        );
-      }
-
-      throw localApiError(
-        "network",
-        HTTP_STATUS.SERVICE_UNAVAILABLE,
-        "UPSTREAM_UNAVAILABLE",
-        "Upstream API unavailable",
-        "The upstream API response could not be completed.",
+      const error = classifyFetchError(
+        abort.didTimeout(),
+        Boolean(options.request?.signal.aborted),
         options.path,
         cause,
       );
+      logStatus = error.status;
+      logOutcome = error.kind;
+      throw error;
     } finally {
+      const finishedAt = performance.now();
+      durationMs = finishedAt - startedAt;
+      finishApiTiming(finishedAt);
+      if (!deferSuccessLog || logOutcome !== "ok") {
+        logUpstreamApiCall({
+          request: options.request,
+          method,
+          path: options.path,
+          status: logStatus,
+          outcome: logOutcome,
+          durationMs,
+          isServerError: logStatus !== undefined && logStatus >= HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        });
+      }
       if (!keepAbortAlive) {
         abort.cleanup();
       }
@@ -156,19 +161,28 @@ export function createApiClient({
       throw new ApiRequestError("http", response.status, problem, new Headers(response.headers));
     }
 
-    return { response, responseBody, cleanup: abort.cleanup };
+    return { response, responseBody, cleanup: abort.cleanup, durationMs, method };
   }
 
   return {
     async request<TSchema extends z.ZodType>(
       options: ApiRequestOptions<TSchema>,
     ): Promise<ApiResponse<z.output<TSchema>>> {
-      const { response, responseBody } = await send(options, true);
+      const { response, responseBody, durationMs, method } = await send(options, true, true);
       const responseHeaders = new Headers(response.headers);
 
       const parsed = await options.schema.safeParseAsync(responseBody);
 
       if (!parsed.success) {
+        logUpstreamApiCall({
+          request: options.request,
+          method,
+          path: options.path,
+          status: HTTP_STATUS.BAD_GATEWAY,
+          outcome: "contract",
+          durationMs,
+          isServerError: true,
+        });
         throw new ApiRequestError(
           "contract",
           HTTP_STATUS.BAD_GATEWAY,
@@ -189,6 +203,15 @@ export function createApiClient({
           responseHeaders,
         );
       }
+
+      logUpstreamApiCall({
+        request: options.request,
+        method,
+        path: options.path,
+        status: response.status,
+        outcome: "ok",
+        durationMs,
+      });
 
       return {
         data: parsed.data,
@@ -305,8 +328,19 @@ function buildHeaders(options: ApiFetchOptions, hasJsonBody: boolean) {
     return headers;
   }
 
-  for (const name of TRACE_HEADERS) {
-    copyHeader(incomingHeaders, headers, name);
+  copyHeader(incomingHeaders, headers, "x-request-id");
+
+  const traceparent = incomingHeaders.get("traceparent")?.trim();
+  if (traceparent && extractTraceId(traceparent)) {
+    headers.set("traceparent", traceparent.toLowerCase());
+    const tracestate = incomingHeaders.get("tracestate")?.trim();
+    if (
+      tracestate &&
+      tracestate.length <= MAX_TRACESTATE_LENGTH &&
+      SAFE_TRACESTATE_PATTERN.test(tracestate)
+    ) {
+      headers.set("tracestate", tracestate);
+    }
   }
 
   if (options.forwardCookie) {
@@ -405,6 +439,47 @@ async function readResponseBody(response: Response): Promise<unknown> {
   } catch {
     return text;
   }
+}
+
+function classifyFetchError(
+  didTimeout: boolean,
+  isAborted: boolean,
+  instance: string,
+  cause: unknown,
+) {
+  if (didTimeout) {
+    return localApiError(
+      "timeout",
+      HTTP_STATUS.GATEWAY_TIMEOUT,
+      "UPSTREAM_TIMEOUT",
+      "Upstream API timeout",
+      "The upstream API response did not complete before the request timed out.",
+      instance,
+      cause,
+    );
+  }
+
+  if (isAborted) {
+    return localApiError(
+      "aborted",
+      HTTP_STATUS.CLIENT_CLOSED_REQUEST,
+      "REQUEST_ABORTED",
+      "Request aborted",
+      "The request was cancelled before the upstream API responded.",
+      instance,
+      cause,
+    );
+  }
+
+  return localApiError(
+    "network",
+    HTTP_STATUS.SERVICE_UNAVAILABLE,
+    "UPSTREAM_UNAVAILABLE",
+    "Upstream API unavailable",
+    "The upstream API response could not be completed.",
+    instance,
+    cause,
+  );
 }
 
 function localApiError(
