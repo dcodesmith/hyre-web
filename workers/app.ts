@@ -10,30 +10,64 @@ import {
 import {
   applyResponsePolicy,
   prepareRequest,
+  resolveRequestId,
   validateMutationOrigin,
 } from "../app/middleware/security.server";
 
-const requestHandler = createRequestHandler(
-  () => import("virtual:react-router/server-build"),
-  import.meta.env.MODE,
-);
+type ReactRouterRequestHandler = ReturnType<typeof createRequestHandler>;
+
+const devRequestHandler = import.meta.env.DEV
+  ? createRequestHandler(() => import("virtual:react-router/server-build"), import.meta.env.MODE)
+  : undefined;
+
+let prodRequestHandler: ReactRouterRequestHandler | undefined;
+let prodRequestHandlerPromise: Promise<ReactRouterRequestHandler> | undefined;
+
+function getRequestHandler(): ReactRouterRequestHandler | Promise<ReactRouterRequestHandler> {
+  if (devRequestHandler) {
+    return devRequestHandler;
+  }
+
+  if (prodRequestHandler) {
+    return prodRequestHandler;
+  }
+
+  if (!prodRequestHandlerPromise) {
+    prodRequestHandlerPromise = import("virtual:react-router/server-build").then(
+      (serverBuild) => {
+        const handler = createRequestHandler(serverBuild, import.meta.env.MODE);
+        prodRequestHandler = handler;
+        return handler;
+      },
+      (error) => {
+        prodRequestHandlerPromise = undefined;
+        throw error;
+      },
+    );
+  }
+
+  return prodRequestHandlerPromise;
+}
+
+const modulepreloadRewriter =
+  typeof HTMLRewriter !== "undefined"
+    ? new HTMLRewriter().on('head > link[rel="modulepreload"]', {
+        element(element) {
+          element.remove();
+        },
+      })
+    : undefined;
 
 function optimizeHtmlResponse(response: Response): Response {
   const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("text/html") || typeof HTMLRewriter === "undefined") {
+  if (!modulepreloadRewriter || !contentType.includes("text/html")) {
     return response;
   }
 
-  return new HTMLRewriter()
-    .on('head > link[rel="modulepreload"]', {
-      element(element) {
-        element.remove();
-      },
-    })
-    .transform(response);
+  return modulepreloadRewriter.transform(response);
 }
 
-function isCacheablePublicRequest(request: Request, env: Env): boolean {
+function isCacheablePublicRequest(request: Request, url: URL, env: Env): boolean {
   if (
     env.APP_ENV !== "production" ||
     request.method.toUpperCase() !== "GET" ||
@@ -44,7 +78,6 @@ function isCacheablePublicRequest(request: Request, env: Env): boolean {
     return false;
   }
 
-  const url = new URL(request.url);
   return !url.pathname.endsWith(".data") && !url.searchParams.has("_routes");
 }
 
@@ -57,67 +90,71 @@ function isCacheablePublicResponse(response: Response): boolean {
   return cacheControl.includes("public") && cacheControl.includes("s-maxage=");
 }
 
-function buildEdgeCacheKey(request: Request, deploymentVersion: string): Request {
-  const url = new URL(request.url);
-  url.searchParams.set("__v", deploymentVersion);
-  return new Request(url.toString(), { method: "GET" });
+function buildEdgeCacheKey(url: URL, deploymentVersion: string): Request {
+  const cacheUrl = new URL(url.href);
+  cacheUrl.searchParams.set("__v", deploymentVersion);
+  return new Request(cacheUrl.toString(), { method: "GET" });
 }
 
 export default {
   async fetch(request, env, ctx) {
     const startedAt = performance.now();
-    const { request: preparedRequest, requestId } = prepareRequest(request);
+    const requestUrl = new URL(request.url);
+    const requestId = resolveRequestId(request);
+    const traceId = extractTraceId(request.headers.get("traceparent"));
+    const pathname = sanitizePathForLog(requestUrl.pathname);
+
+    const cache =
+      typeof caches !== "undefined"
+        ? (caches as CacheStorage & { readonly default?: Cache }).default
+        : undefined;
+    const canUseEdgeCache = Boolean(cache && isCacheablePublicRequest(request, requestUrl, env));
+    const cacheKey = canUseEdgeCache
+      ? buildEdgeCacheKey(requestUrl, env.DEPLOYMENT_VERSION)
+      : undefined;
+
+    if (cache && cacheKey) {
+      const cachedResponse = await cache.match(cacheKey);
+      if (cachedResponse) {
+        const totalDurationMs = performance.now() - startedAt;
+        const headers = new Headers(cachedResponse.headers);
+        headers.set("x-request-id", requestId);
+        headers.set(
+          "Server-Timing",
+          formatServerTiming({ durationMs: totalDurationMs, edgeCacheHit: true }),
+        );
+
+        console.info(
+          JSON.stringify({
+            event: "worker.request",
+            requestId,
+            ...(traceId ? { traceId } : {}),
+            method: request.method,
+            pathname,
+            status: cachedResponse.status,
+            cache: "hit",
+            durationMs: Math.round(totalDurationMs),
+            apiDurationMs: 0,
+            workerDurationMs: Math.round(totalDurationMs),
+            apiCalls: 0,
+          }),
+        );
+
+        return new Response(cachedResponse.body, {
+          status: cachedResponse.status,
+          statusText: cachedResponse.statusText,
+          headers,
+        });
+      }
+    }
+
+    const { request: preparedRequest } = prepareRequest(request, requestId);
     const slotId = beginRequestTiming(preparedRequest);
-    const traceId = extractTraceId(preparedRequest.headers.get("traceparent"));
-    const pathname = sanitizePathForLog(new URL(preparedRequest.url).pathname);
 
     try {
-      const cache =
-        typeof caches !== "undefined"
-          ? (caches as CacheStorage & { readonly default?: Cache }).default
-          : undefined;
-      const canUseEdgeCache = Boolean(cache && isCacheablePublicRequest(preparedRequest, env));
-      const cacheKey = canUseEdgeCache
-        ? buildEdgeCacheKey(preparedRequest, env.DEPLOYMENT_VERSION)
-        : undefined;
-
-      if (cache && cacheKey) {
-        const cachedResponse = await cache.match(cacheKey);
-        if (cachedResponse) {
-          const totalDurationMs = performance.now() - startedAt;
-          const headers = new Headers(cachedResponse.headers);
-          headers.set("x-request-id", requestId);
-          headers.set(
-            "Server-Timing",
-            formatServerTiming({ durationMs: totalDurationMs, edgeCacheHit: true }),
-          );
-
-          console.info(
-            JSON.stringify({
-              event: "worker.request",
-              requestId,
-              ...(traceId ? { traceId } : {}),
-              method: preparedRequest.method,
-              pathname,
-              status: cachedResponse.status,
-              cache: "hit",
-              durationMs: Math.round(totalDurationMs),
-              apiDurationMs: 0,
-              workerDurationMs: Math.round(totalDurationMs),
-              apiCalls: 0,
-            }),
-          );
-
-          return new Response(cachedResponse.body, {
-            status: cachedResponse.status,
-            statusText: cachedResponse.statusText,
-            headers,
-          });
-        }
-      }
-
-      const originError = validateMutationOrigin(preparedRequest);
-      const response = originError ?? optimizeHtmlResponse(await requestHandler(preparedRequest));
+      const originError = validateMutationOrigin(preparedRequest, requestUrl);
+      const handler = await getRequestHandler();
+      const response = originError ?? optimizeHtmlResponse(await handler(preparedRequest));
       const finishedAt = performance.now();
       const timingSummary = finishRequestTiming(slotId, finishedAt);
       const totalDurationMs = finishedAt - startedAt;
@@ -130,6 +167,7 @@ export default {
         durationMs: totalDurationMs,
         apiDurationMs: timingSummary.apiDurationMs,
         apiCalls: timingSummary.apiCalls,
+        url: requestUrl,
       });
 
       if (cache && cacheKey && isCacheablePublicResponse(hardenedResponse)) {

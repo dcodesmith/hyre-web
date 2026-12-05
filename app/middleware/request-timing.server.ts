@@ -12,8 +12,8 @@ const NUMERIC_SEGMENT = /^\d+$/;
 type TimingInterval = readonly [startMs: number, endMs: number];
 
 type RequestTimingSlot = {
-  completed: TimingInterval[];
-  inFlight: Map<number, number>;
+  completed?: TimingInterval[];
+  inFlight?: Map<number, number>;
   nextCallId: number;
 };
 
@@ -23,11 +23,13 @@ export type RequestTimingSummary = {
 };
 
 const activeTimingSlots = new Map<string, RequestTimingSlot>();
+let nextTimingSlotSequence = 0;
 
 export function beginRequestTiming(request: Request): string {
-  const slotId = crypto.randomUUID();
+  nextTimingSlotSequence += 1;
+  const slotId = `slot-${nextTimingSlotSequence}`;
   request.headers.set(TIMING_SLOT_HEADER, slotId);
-  activeTimingSlots.set(slotId, { completed: [], inFlight: new Map(), nextCallId: 1 });
+  activeTimingSlots.set(slotId, { nextCallId: 1 });
   return slotId;
 }
 
@@ -48,16 +50,20 @@ export function beginApiTiming(
   const safeStart = Number.isFinite(startMs) ? startMs : 0;
   const callId = slot.nextCallId;
   slot.nextCallId += 1;
-  slot.inFlight.set(callId, safeStart);
+  const inFlight = slot.inFlight ?? new Map<number, number>();
+  slot.inFlight = inFlight;
+  inFlight.set(callId, safeStart);
 
   return (endMs: number) => {
     const activeSlot = activeTimingSlots.get(slotId);
-    if (!activeSlot?.inFlight.delete(callId)) {
+    if (!activeSlot?.inFlight?.delete(callId)) {
       return;
     }
 
     const safeEnd = Number.isFinite(endMs) ? Math.max(safeStart, endMs) : safeStart;
-    activeSlot.completed.push([safeStart, safeEnd]);
+    const completed = activeSlot.completed ?? [];
+    activeSlot.completed = completed;
+    completed.push([safeStart, safeEnd]);
   };
 }
 
@@ -71,10 +77,16 @@ export function finishRequestTiming(
   }
 
   activeTimingSlots.delete(slotId);
+  if (!slot.completed?.length && !slot.inFlight?.size) {
+    return { apiCalls: 0, apiDurationMs: 0 };
+  }
+
   const safeFinishedAt = Number.isFinite(finishedAtMs) ? finishedAtMs : 0;
-  const intervals: TimingInterval[] = [...slot.completed];
-  for (const startMs of slot.inFlight.values()) {
-    intervals.push([startMs, Math.max(startMs, safeFinishedAt)]);
+  const intervals: TimingInterval[] = slot.completed ? [...slot.completed] : [];
+  if (slot.inFlight) {
+    for (const startMs of slot.inFlight.values()) {
+      intervals.push([startMs, Math.max(startMs, safeFinishedAt)]);
+    }
   }
   return summarizeIntervals(intervals);
 }

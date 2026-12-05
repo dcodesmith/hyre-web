@@ -14,6 +14,11 @@ import { LEGAL_CONSTANTS } from "~/content/legal";
 import { buildPageMetadata, SITE_ORIGIN } from "~/seo/metadata";
 import { BreadcrumbStructuredData, FaqStructuredData } from "~/seo/structured-data";
 
+const FAQ_BREADCRUMBS = [
+  { name: "Home", url: SITE_ORIGIN },
+  { name: "FAQ", url: `${SITE_ORIGIN}/faq` },
+] as const;
+
 export const meta = () =>
   buildPageMetadata({
     title: "FAQ - Frequently Asked Questions | Tripdly Chauffeur Service",
@@ -42,12 +47,7 @@ export default function FaqPage() {
   return (
     <div className="w-full">
       <FaqStructuredData items={FAQ_ITEMS} />
-      <BreadcrumbStructuredData
-        items={[
-          { name: "Home", url: SITE_ORIGIN },
-          { name: "FAQ", url: `${SITE_ORIGIN}/faq` },
-        ]}
-      />
+      <BreadcrumbStructuredData items={FAQ_BREADCRUMBS} />
 
       <section className="border-b bg-gray-50 py-12 md:py-16">
         <div className="mx-auto max-w-4xl px-4 text-center">
