@@ -67,12 +67,15 @@ Use the compatibility settings emitted by the current official template. For new
 
 ### Unified Tracing (Cloudflare Workers -> Grafana Cloud OTLP)
 
-`hyre-web` preserves incoming `traceparent`, `tracestate`, `baggage`, and `x-request-id` headers across Cloudflare Workers and the API, and emits split `Server-Timing` (`api;dur=..., app;dur=...`) plus `worker.request` / `api.request` / `react-router.*` structured logs with `traceId`.
+`hyre-web` forwards `x-request-id`, validated and lowercased W3C `traceparent`, and printable-ASCII `tracestate` (up to 512 chars, only when `traceparent` is valid) from the Worker to the API, intentionally drops incoming `baggage` so untrusted clients cannot inject baggage into API traces or jobs, and emits split `Server-Timing` (`api;dur=..., app;dur=...`) plus `worker.request` / `api.request` / `react-router.*` structured logs with `traceId`.
 
-To view Cloudflare Worker spans and API/Postgres spans inside the **same** Grafana Tempo waterfall:
+To view Cloudflare Worker spans and API/Postgres spans inside the **same** Grafana Tempo waterfall, the incoming request must carry a valid `traceparent` header (for example from k6); Cloudflare Workers Traces does not yet auto-propagate its own generated trace context to external origins, so browser requests without an inbound `traceparent` produce separate Worker and API traces:
 
 1. In Cloudflare Dashboard (**Workers & Pages -> Observability -> Destinations**), create an OTLP destination (for example `grafana-cloud-traces`) pointing to your Grafana Cloud OTLP traces endpoint (`<OTEL_EXPORTER_OTLP_ENDPOINT>/v1/traces`) with your existing `Authorization: Basic ...` header.
-2. Once the destination exists in the Cloudflare account, attach its name in `wrangler.jsonc` under `observability.traces.destinations` (do not commit a destination name before creating it in Cloudflare, because `wrangler deploy` rejects unknown destinations):
+2. Enable Cloudflare's account-level trace propagation feature and configure the Worker script's `observability.traces.propagation_policy` via Cloudflare script settings:
+   - `"authenticated"` (default): honors inbound `traceparent`/`tracestate` only when accompanied by a valid Cloudflare trace auth token (recommended for production).
+   - `"accept"`: unconditionally honors inbound `traceparent`/`tracestate` so unauthenticated callers such as staging k6 runs join the same trace (trade-off: any caller can influence the Worker's trace ID).
+3. Once the destination exists in the Cloudflare account, attach its name in `wrangler.jsonc` under `observability.traces.destinations` (do not commit a destination name before creating it in Cloudflare, because `wrangler deploy` rejects unknown destinations):
 
 ```jsonc
 "observability": {

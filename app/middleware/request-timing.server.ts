@@ -11,47 +11,71 @@ const NUMERIC_SEGMENT = /^\d+$/;
 
 type TimingInterval = readonly [startMs: number, endMs: number];
 
+type RequestTimingSlot = {
+  completed: TimingInterval[];
+  inFlight: Map<number, number>;
+  nextCallId: number;
+};
+
 export type RequestTimingSummary = {
   apiCalls: number;
   apiDurationMs: number;
 };
 
-const activeTimingSlots = new Map<string, TimingInterval[]>();
+const activeTimingSlots = new Map<string, RequestTimingSlot>();
 
 export function beginRequestTiming(request: Request): string {
   const slotId = crypto.randomUUID();
   request.headers.set(TIMING_SLOT_HEADER, slotId);
-  activeTimingSlots.set(slotId, []);
+  activeTimingSlots.set(slotId, { completed: [], inFlight: new Map(), nextCallId: 1 });
   return slotId;
 }
 
-export function recordApiTiming(
+export function beginApiTiming(
   request: Request | undefined,
   startMs: number,
-  endMs: number,
-): void {
+): (endMs: number) => void {
   const slotId = request?.headers.get(TIMING_SLOT_HEADER);
   if (!slotId) {
-    return;
+    return () => {};
   }
 
-  const intervals = activeTimingSlots.get(slotId);
-  if (!intervals) {
-    return;
+  const slot = activeTimingSlots.get(slotId);
+  if (!slot) {
+    return () => {};
   }
 
   const safeStart = Number.isFinite(startMs) ? startMs : 0;
-  const safeEnd = Number.isFinite(endMs) ? Math.max(safeStart, endMs) : safeStart;
-  intervals.push([safeStart, safeEnd]);
+  const callId = slot.nextCallId;
+  slot.nextCallId += 1;
+  slot.inFlight.set(callId, safeStart);
+
+  return (endMs: number) => {
+    const activeSlot = activeTimingSlots.get(slotId);
+    if (!activeSlot?.inFlight.delete(callId)) {
+      return;
+    }
+
+    const safeEnd = Number.isFinite(endMs) ? Math.max(safeStart, endMs) : safeStart;
+    activeSlot.completed.push([safeStart, safeEnd]);
+  };
 }
 
-export function finishRequestTiming(slotId: string): RequestTimingSummary {
-  const intervals = activeTimingSlots.get(slotId);
-  if (!intervals) {
+export function finishRequestTiming(
+  slotId: string,
+  finishedAtMs: number = performance.now(),
+): RequestTimingSummary {
+  const slot = activeTimingSlots.get(slotId);
+  if (!slot) {
     return { apiCalls: 0, apiDurationMs: 0 };
   }
 
   activeTimingSlots.delete(slotId);
+  const safeFinishedAt = Number.isFinite(finishedAtMs) ? finishedAtMs : 0;
+  const intervals: TimingInterval[] = [...slot.completed];
+  for (const startMs of slot.inFlight.values()) {
+    intervals.push([startMs, Math.max(startMs, safeFinishedAt)]);
+  }
   return summarizeIntervals(intervals);
 }
 
@@ -127,6 +151,9 @@ export function sanitizePathForLog(rawPath: string): string {
 
       if (index === 2 && segments[1] === "r") {
         return `:code${suffix}`;
+      }
+      if (index === 2 && segments[1] === "cars") {
+        return `:slug${suffix}`;
       }
       if (
         index === 4 &&

@@ -118,8 +118,9 @@ export default {
 
       const originError = validateMutationOrigin(preparedRequest);
       const response = originError ?? optimizeHtmlResponse(await requestHandler(preparedRequest));
-      const timingSummary = finishRequestTiming(slotId);
-      const totalDurationMs = performance.now() - startedAt;
+      const finishedAt = performance.now();
+      const timingSummary = finishRequestTiming(slotId, finishedAt);
+      const totalDurationMs = finishedAt - startedAt;
 
       const hardenedResponse = applyResponsePolicy(preparedRequest, response, {
         deploymentCommit: env.DEPLOYMENT_COMMIT,

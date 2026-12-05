@@ -1,8 +1,8 @@
 import type { z } from "zod";
 import {
+  beginApiTiming,
   extractTraceId,
   logUpstreamApiCall,
-  recordApiTiming,
 } from "~/middleware/request-timing.server";
 import { HTTP_STATUS } from "./http-status";
 import { normalizeProblemDetails, type ProblemDetails } from "./problem-details";
@@ -93,6 +93,7 @@ export function createApiClient({
     const requestBody = hasJsonBody ? JSON.stringify(options.json) : options.formData;
     const abort = createAbortContext(options.request?.signal, timeoutMs);
     const startedAt = performance.now();
+    const finishApiTiming = beginApiTiming(options.request, startedAt);
 
     let response: Response;
     let responseBody: unknown;
@@ -131,7 +132,7 @@ export function createApiClient({
     } finally {
       const finishedAt = performance.now();
       durationMs = finishedAt - startedAt;
-      recordApiTiming(options.request, startedAt, finishedAt);
+      finishApiTiming(finishedAt);
       if (!deferSuccessLog || logOutcome !== "ok") {
         logUpstreamApiCall({
           request: options.request,
@@ -331,7 +332,7 @@ function buildHeaders(options: ApiFetchOptions, hasJsonBody: boolean) {
 
   const traceparent = incomingHeaders.get("traceparent")?.trim();
   if (traceparent && extractTraceId(traceparent)) {
-    headers.set("traceparent", traceparent);
+    headers.set("traceparent", traceparent.toLowerCase());
     const tracestate = incomingHeaders.get("tracestate")?.trim();
     if (
       tracestate &&
