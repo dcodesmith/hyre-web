@@ -5,19 +5,30 @@ import {
   applyResponsePolicy,
   type DeploymentEnvironment,
   prepareRequest,
+  resolveRequestId,
   validateMutationOrigin,
 } from "./security.server";
 
 describe("prepareRequest", () => {
   it("preserves a safe incoming request ID", () => {
-    const prepared = prepareRequest(
-      new Request("https://hyre.example/", {
-        headers: { "x-request-id": "request-123" },
-      }),
-    );
+    const request = new Request("https://hyre.example/", {
+      headers: { "x-request-id": "request-123" },
+    });
+    expect(resolveRequestId(request)).toBe("request-123");
+
+    const prepared = prepareRequest(request);
 
     expect(prepared.requestId).toBe("request-123");
     expect(prepared.request.headers.get("x-request-id")).toBe("request-123");
+  });
+
+  it("reuses a pre-resolved request ID without generating a second UUID", () => {
+    const request = new Request("https://hyre.example/");
+    const requestId = resolveRequestId(request);
+    const prepared = prepareRequest(request, requestId);
+
+    expect(prepared.requestId).toBe(requestId);
+    expect(prepared.request.headers.get("x-request-id")).toBe(requestId);
   });
 
   it("replaces missing or unsafe request IDs", () => {

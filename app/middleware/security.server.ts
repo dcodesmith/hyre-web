@@ -32,18 +32,7 @@ const ENVIRONMENTS_WITH_DEVELOPMENT_R2_IMAGES = new Set<DeploymentEnvironment>([
   "preview",
 ]);
 
-function contentSecurityPolicy(environment: DeploymentEnvironment) {
-  const imageSources = [
-    "'self'",
-    "data:",
-    "blob:",
-    ...(ENVIRONMENTS_WITH_DEVELOPMENT_R2_IMAGES.has(environment)
-      ? [DEVELOPMENT_R2_IMAGE_SOURCE]
-      : environment === "production"
-        ? [PRODUCTION_R2_IMAGE_SOURCE]
-        : []),
-  ];
-
+function buildContentSecurityPolicy(imageSources: readonly string[]): string {
   return [
     "default-src 'self'",
     "base-uri 'self'",
@@ -58,13 +47,43 @@ function contentSecurityPolicy(environment: DeploymentEnvironment) {
   ].join("; ");
 }
 
+const DEFAULT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(["'self'", "data:", "blob:"]);
+const DEVELOPMENT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy([
+  "'self'",
+  "data:",
+  "blob:",
+  DEVELOPMENT_R2_IMAGE_SOURCE,
+]);
+const PRODUCTION_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy([
+  "'self'",
+  "data:",
+  "blob:",
+  PRODUCTION_R2_IMAGE_SOURCE,
+]);
+
+function contentSecurityPolicy(environment: DeploymentEnvironment): string {
+  if (ENVIRONMENTS_WITH_DEVELOPMENT_R2_IMAGES.has(environment)) {
+    return DEVELOPMENT_CONTENT_SECURITY_POLICY;
+  }
+
+  if (environment === "production") {
+    return PRODUCTION_CONTENT_SECURITY_POLICY;
+  }
+
+  return DEFAULT_CONTENT_SECURITY_POLICY;
+}
+
 export type PreparedRequest = {
   request: Request;
   requestId: string;
 };
 
-export function prepareRequest(request: Request): PreparedRequest {
-  const requestId = getOrCreateRequestId(request.headers.get(REQUEST_ID_HEADER));
+export function resolveRequestId(request: Request): string {
+  return getOrCreateRequestId(request.headers.get(REQUEST_ID_HEADER));
+}
+
+export function prepareRequest(request: Request, existingRequestId?: string): PreparedRequest {
+  const requestId = existingRequestId ?? resolveRequestId(request);
   const preparedRequest = new Request(request);
 
   preparedRequest.headers.set(REQUEST_ID_HEADER, requestId);
@@ -72,16 +91,16 @@ export function prepareRequest(request: Request): PreparedRequest {
   return { request: preparedRequest, requestId };
 }
 
-export function validateMutationOrigin(request: Request): Response | undefined {
+export function validateMutationOrigin(request: Request, parsedUrl?: URL): Response | undefined {
   if (!MUTATION_METHODS.has(request.method.toUpperCase())) {
     return undefined;
   }
 
-  const requestOrigin = new URL(request.url).origin;
+  const url = parsedUrl ?? new URL(request.url);
   const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
 
-  if (origin === requestOrigin && (!fetchSite || fetchSite === "same-origin")) {
+  if (origin === url.origin && (!fetchSite || fetchSite === "same-origin")) {
     return undefined;
   }
 
@@ -91,7 +110,7 @@ export function validateMutationOrigin(request: Request): Response | undefined {
       title: "Forbidden",
       status: HTTP_STATUS.FORBIDDEN,
       detail: "The request origin could not be verified.",
-      instance: new URL(request.url).pathname,
+      instance: url.pathname,
     },
     { status: HTTP_STATUS.FORBIDDEN },
   );
@@ -108,10 +127,11 @@ export function applyResponsePolicy(
     durationMs?: number;
     apiDurationMs?: number;
     apiCalls?: number;
+    url?: URL;
   },
 ) {
   const headers = new Headers(response.headers);
-  const url = new URL(request.url);
+  const url = options.url ?? new URL(request.url);
   const pathname = normalizeDataPathname(url.pathname);
   const isProduction = options.environment === "production";
   const isDeployedNonProduction =
@@ -154,7 +174,7 @@ export function applyResponsePolicy(
   headers.set("X-Frame-Options", "SAMEORIGIN");
   headers.set("X-Permitted-Cross-Domain-Policies", "none");
 
-  if (new URL(request.url).protocol === "https:") {
+  if (url.protocol === "https:") {
     headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
 
