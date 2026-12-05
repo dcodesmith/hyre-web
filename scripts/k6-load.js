@@ -1,11 +1,34 @@
+/**
+ * Read-only k6 load suite for the web storefront (Cloudflare Worker -> API).
+ *
+ * Push k6 metrics to Grafana Cloud OTLP alongside Worker/API/DB metrics:
+ *   K6_OTEL_HTTP_EXPORTER_ENDPOINT=<otlp-gateway-host> \
+ *   K6_OTEL_HTTP_EXPORTER_URL_PATH=/otlp/v1/metrics \
+ *   K6_OTEL_HEADERS="Authorization=Basic <base64-instance-id:token>" \
+ *   pnpm run load:k6:otel
+ *
+ * Optional correlation controls:
+ *   RUN_ID=<id>           Shared run identifier attached to x-request-id and Tempo span tags
+ *   SLOW_TRACE_MS=1200    Log slow request trace IDs above this latency (ms)
+ */
+
 import { check, sleep } from "k6";
+import crypto from "k6/crypto";
 import http from "k6/http";
-import { Counter } from "k6/metrics";
+import { Counter, Trend } from "k6/metrics";
 
 const fixtureSkips = new Counter("fixture_skips");
+const slowRequests = new Counter("slow_requests");
+const serverTimingAppMs = new Trend("web_server_timing_app_ms", true);
+const serverTimingApiMs = new Trend("web_server_timing_api_ms", true);
+const workerOverheadMs = new Trend("web_worker_overhead_ms", true);
 
 const DEFAULT_WEB_BASE_URL = "https://hyre-web-development.tripdly.workers.dev";
 const DEFAULT_API_BASE_URL = "https://hyre-worker-nestjs.fly.dev";
+const DEFAULT_SLOW_TRACE_MS = 1200;
+const MAX_TRACE_LOGS_PER_VU = 20;
+const SERVER_TIMING_APP_RE = /(?:^|,\s*)app;[^,]*?dur=([0-9.]+)/i;
+const SERVER_TIMING_API_RE = /(?:^|,\s*)api;[^,]*?dur=([0-9.]+)/i;
 
 const BLOCKED_HOSTS = new Set([
   "tripdly.com",
@@ -95,19 +118,36 @@ const EXPECTED_WEB_COMMIT = optionalSha("EXPECTED_WEB_COMMIT");
 const EXPECTED_WEB_VERSION = optionalValue("EXPECTED_WEB_VERSION");
 const EXPECTED_API_COMMIT = optionalSha("EXPECTED_API_COMMIT");
 const EXPECTED_API_VERSION = optionalValue("EXPECTED_API_VERSION");
+const SLOW_TRACE_MS = resolvePositiveNumber(__ENV.SLOW_TRACE_MS, DEFAULT_SLOW_TRACE_MS);
+
+let vuTraceLogsEmitted = 0;
 
 export const options = PROFILES[PROFILE];
 
 export function setup() {
-  const headers = { "x-request-id": `k6-web-setup-${Date.now()}` };
+  const runId = resolveRunId(__ENV.RUN_ID);
+  const ctx = createRequestContext(runId, "setup");
 
-  const health = safeGet("api", "/health", headers, "health");
+  console.info(
+    JSON.stringify({
+      event: "k6.run_start",
+      surface: "web",
+      profile: PROFILE,
+      run_id: runId,
+      target: WEB_ORIGIN,
+      api_target: API_ORIGIN,
+      slow_trace_ms: SLOW_TRACE_MS,
+      tempo_query: `{ span.loadtest.run_id = "${runId}" }`,
+    }),
+  );
+
+  const health = safeGet(ctx, "api", "/health", "health");
   if (health.status !== 200 || readJson(health, "status") !== "ok") {
     throw new Error(`API health check failed with status ${health.status}`);
   }
 
   if (EXPECTED_API_COMMIT || EXPECTED_API_VERSION) {
-    const apiRoot = safeGet("api", "/", headers, "deployment_identity");
+    const apiRoot = safeGet(ctx, "api", "/", "deployment_identity");
     if (apiRoot.status !== 200) {
       throw new Error(`API identity failed with status ${apiRoot.status}`);
     }
@@ -123,7 +163,7 @@ export function setup() {
     }
   }
 
-  const home = safeGet("web", "/", headers, "homepage_setup");
+  const home = safeGet(ctx, "web", "/", "homepage_setup");
   if (home.status !== 200 || !home.body.includes("Tripdly")) {
     throw new Error(`Web homepage check failed with status ${home.status}`);
   }
@@ -138,40 +178,41 @@ export function setup() {
     );
   }
 
-  const categories = safeGet("api", "/api/cars/categories?limit=20", headers, "categories_setup");
+  const categories = safeGet(ctx, "api", "/api/cars/categories?limit=20", "categories_setup");
   const cars = extractCars(categories);
   if (cars.length === 0) {
     console.warn("SKIP car detail and pricing preview: categories returned no fixture cars");
   }
 
-  return { cars };
+  return { cars, runId };
 }
 
 export default function (data) {
-  const headers = { "x-request-id": `k6-web-${PROFILE}-${Date.now()}-${__VU}-${__ITER}` };
+  const runId = data?.runId ?? resolveRunId(__ENV.RUN_ID);
+  const ctx = createRequestContext(runId, `${__VU}-${__ITER}`);
   const cars = data?.cars ?? [];
 
   if (PROFILE === "smoke") {
-    runSmokeIteration(headers, cars);
+    runSmokeIteration(ctx, cars);
     return;
   }
 
-  runLoadIteration(headers, cars);
+  runLoadIteration(ctx, cars);
 }
 
-function runSmokeIteration(headers, cars) {
-  const home = safeGet("web", "/", headers, "homepage");
+function runSmokeIteration(ctx, cars) {
+  const home = safeGet(ctx, "web", "/", "homepage");
   check(home, {
     "homepage renders": (response) => response.status === 200 && response.body.includes("Tripdly"),
   });
 
-  const search = safeGet("web", SEARCH_PATHS[0], headers, "search_page");
+  const search = safeGet(ctx, "web", SEARCH_PATHS[0], "search_page");
   check(search, {
     "search page renders": (response) =>
       response.status === 200 && response.body.includes("Tripdly"),
   });
 
-  const faq = safeGet("web", "/faq", headers, "faq_page");
+  const faq = safeGet(ctx, "web", "/faq", "faq_page");
   check(faq, {
     "faq page renders": (response) => response.status === 200 && response.body.includes("Tripdly"),
   });
@@ -182,16 +223,16 @@ function runSmokeIteration(headers, cars) {
     return;
   }
 
-  const carDetail = safeGet("web", `/cars/${car.slug}?bookingType=DAY`, headers, "car_detail");
+  const carDetail = safeGet(ctx, "web", `/cars/${car.slug}?bookingType=DAY`, "car_detail");
   check(carDetail, {
     "car detail renders": (response) =>
       response.status === 200 && response.body.includes("Tripdly"),
   });
 
   const preview = safeGet(
+    ctx,
     "web",
     `/api/booking-pricing-preview?${pricingPreviewQuery(car.id)}`,
-    headers,
     "pricing_preview",
   );
   check(preview, {
@@ -202,14 +243,14 @@ function runSmokeIteration(headers, cars) {
   });
 }
 
-function runLoadIteration(headers, cars) {
-  const home = safeGet("web", "/", headers, "homepage");
+function runLoadIteration(ctx, cars) {
+  const home = safeGet(ctx, "web", "/", "homepage");
   check(home, {
     "homepage renders": (response) => response.status === 200 && response.body.includes("Tripdly"),
   });
   thinkTime();
 
-  const search = safeGet("web", pickRandom(SEARCH_PATHS), headers, "search_page");
+  const search = safeGet(ctx, "web", pickRandom(SEARCH_PATHS), "search_page");
   check(search, {
     "search page renders": (response) =>
       response.status === 200 && response.body.includes("Tripdly"),
@@ -217,7 +258,7 @@ function runLoadIteration(headers, cars) {
   thinkTime();
 
   if (Math.random() < 0.2) {
-    const staticPage = safeGet("web", pickRandom(STATIC_PATHS), headers, "static_page");
+    const staticPage = safeGet(ctx, "web", pickRandom(STATIC_PATHS), "static_page");
     check(staticPage, {
       "static page renders": (response) =>
         response.status === 200 && response.body.includes("Tripdly"),
@@ -231,7 +272,7 @@ function runLoadIteration(headers, cars) {
     return;
   }
 
-  const carDetail = safeGet("web", `/cars/${car.slug}?bookingType=DAY`, headers, "car_detail");
+  const carDetail = safeGet(ctx, "web", `/cars/${car.slug}?bookingType=DAY`, "car_detail");
   check(carDetail, {
     "car detail renders": (response) =>
       response.status === 200 && response.body.includes("Tripdly"),
@@ -240,9 +281,9 @@ function runLoadIteration(headers, cars) {
 
   if (Math.random() < 0.5) {
     const preview = safeGet(
+      ctx,
       "web",
       `/api/booking-pricing-preview?${pricingPreviewQuery(car.id)}`,
-      headers,
       "pricing_preview",
     );
     check(preview, {
@@ -255,15 +296,101 @@ function runLoadIteration(headers, cars) {
   }
 }
 
-function safeGet(surface, path, headers, name) {
+function createRequestContext(runId, scope) {
+  let seq = 0;
+  return {
+    runId,
+    nextTrace() {
+      seq += 1;
+      const traceId = randomNonZeroHex(16);
+      const spanId = randomNonZeroHex(8);
+      return {
+        requestId: `k6-web-${runId}-${scope}-${seq}`,
+        traceId,
+        traceparent: `00-${traceId}-${spanId}-01`,
+      };
+    },
+  };
+}
+
+function safeGet(ctx, surface, path, name) {
   assertAllowed(surface, "GET", path);
+  const trace = ctx.nextTrace();
   const origin = surface === "web" ? WEB_ORIGIN : API_ORIGIN;
-  return http.get(`${origin}${path}`, {
-    headers,
+  const response = http.get(`${origin}${path}`, {
+    headers: {
+      "x-request-id": trace.requestId,
+      traceparent: trace.traceparent,
+    },
     redirects: 0,
     tags: { endpoint: name, surface },
     timeout: "15s",
   });
+
+  if (surface === "web") {
+    recordServerTiming(name, response);
+  }
+  recordTraceSample(ctx.runId, surface, name, trace, response);
+  return response;
+}
+
+function recordServerTiming(endpoint, response) {
+  const header = responseHeader(response, "server-timing");
+  if (!header) {
+    return;
+  }
+
+  const appMs = parseServerTimingDur(header, SERVER_TIMING_APP_RE);
+  const apiMs = parseServerTimingDur(header, SERVER_TIMING_API_RE);
+  const tags = { endpoint, surface: "web" };
+
+  if (appMs !== null) {
+    serverTimingAppMs.add(appMs, tags);
+    if (apiMs !== null) {
+      serverTimingApiMs.add(apiMs, tags);
+      workerOverheadMs.add(Math.max(0, appMs - apiMs), tags);
+    }
+  }
+}
+
+function parseServerTimingDur(header, pattern) {
+  const match = pattern.exec(header);
+  if (!match) {
+    return null;
+  }
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? value : null;
+}
+
+function recordTraceSample(runId, surface, endpoint, trace, response) {
+  const durationMs = response.timings?.duration ?? 0;
+  const isError = response.status < 200 || response.status >= 300;
+  const isSlow = durationMs >= SLOW_TRACE_MS;
+
+  if (isSlow) {
+    slowRequests.add(1, { endpoint, surface });
+  }
+
+  if ((!isError && !isSlow) || vuTraceLogsEmitted >= MAX_TRACE_LOGS_PER_VU) {
+    return;
+  }
+
+  vuTraceLogsEmitted += 1;
+  const serverTiming = responseHeader(response, "server-timing");
+  console.warn(
+    JSON.stringify({
+      event: "k6.trace_sample",
+      surface,
+      reason: isError ? "error" : "slow",
+      run_id: runId,
+      endpoint,
+      status: response.status,
+      duration_ms: Math.round(durationMs),
+      ...(serverTiming ? { server_timing: serverTiming } : {}),
+      request_id: trace.requestId,
+      trace_id: trace.traceId,
+    }),
+  );
 }
 
 function assertAllowed(surface, method, path) {
@@ -299,6 +426,48 @@ function resolveProfile(rawProfile) {
     );
   }
   return name;
+}
+
+function resolveRunId(rawRunId) {
+  const trimmed = rawRunId?.trim();
+  if (trimmed) {
+    const normalized = trimmed.replaceAll("-", "_");
+    if (!/^[A-Za-z0-9._:]{1,64}$/.test(normalized)) {
+      throw new Error("RUN_ID must use 1-64 alphanumeric, dot, underscore, or colon characters");
+    }
+    return normalized;
+  }
+
+  const compactUtc = new Date()
+    .toISOString()
+    .replaceAll("-", "")
+    .replaceAll(":", "")
+    .replace(/\.\d{3}Z$/, "Z");
+  return `${PROFILE}_${compactUtc}_${randomNonZeroHex(3)}`;
+}
+
+function resolvePositiveNumber(rawValue, fallback) {
+  if (!rawValue?.trim()) {
+    return fallback;
+  }
+  const parsed = Number(rawValue);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error(`Expected a positive number, received "${rawValue}"`);
+  }
+  return parsed;
+}
+
+function randomNonZeroHex(byteLength) {
+  const bytes = new Uint8Array(crypto.randomBytes(byteLength));
+  let allZero = true;
+  let hex = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    if (bytes[i] !== 0) {
+      allZero = false;
+    }
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return allZero ? `${hex.slice(0, -1)}1` : hex;
 }
 
 function resolveOrigin(rawValue, kind) {

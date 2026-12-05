@@ -10,6 +10,7 @@
     "deploy": "CLOUDFLARE_ENV=development pnpm run build && pnpm run check:bundle && CLOUDFLARE_ENV=development wrangler deploy",
     "preview": "pnpm run build && vite preview",
     "load:k6": "k6 run scripts/k6-load.js",
+    "load:k6:otel": "PROFILE=${PROFILE:-load} K6_OTEL_EXPORTER_PROTOCOL=${K6_OTEL_EXPORTER_PROTOCOL:-http/protobuf} K6_OTEL_SERVICE_NAME=${K6_OTEL_SERVICE_NAME:-k6-hyre-web} k6 run --out opentelemetry scripts/k6-load.js",
     "smoke:k6": "PROFILE=smoke k6 run scripts/k6-load.js",
     "smoke:preview": "node scripts/smoke-preview.mjs",
     "cf-typegen": "wrangler types --env production",
