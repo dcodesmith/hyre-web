@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -5,12 +6,15 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
 } from "react-router";
 
 import { HTTP_STATUS } from "~/api/http-status";
 import { ForbiddenPage } from "~/components/errors/forbidden-page";
 import { NotFoundPage } from "~/components/errors/not-found-page";
 import { ServerErrorPage } from "~/components/errors/server-error-page";
+import { getPublicSentryConfigFromWorkerEnv } from "~/observability/sentry.server";
+import { reportClientError } from "~/observability/sentry-bootstrap.client";
 import type { Route } from "./+types/root";
 import appStylesheetUrl from "./app.css?url";
 
@@ -29,16 +33,31 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+export async function loader() {
+  return {
+    sentry: getPublicSentryConfigFromWorkerEnv(),
+  };
+}
+
+export function shouldRevalidate() {
+  return false;
+}
+
 interface LayoutProps {
   readonly children: React.ReactNode;
 }
 
 export function Layout({ children }: LayoutProps) {
+  const rootData = useRouteLoaderData<typeof loader>("root");
+
   return (
     <html lang="en" className="h-full" data-theme="tripdly">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {rootData?.sentry ? (
+          <meta name="tripdly-sentry" content={JSON.stringify(rootData.sentry)} />
+        ) : null}
         <Meta />
         <Links />
         <script
@@ -72,6 +91,14 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  useEffect(() => {
+    if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+      return;
+    }
+
+    reportClientError(error, { source: "root-error-boundary" });
+  }, [error]);
+
   if (isRouteErrorResponse(error)) {
     if (error.status === HTTP_STATUS.NOT_FOUND) {
       return <NotFoundPage />;

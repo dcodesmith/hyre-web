@@ -3,3 +3,5 @@ APP_ENV=local
 APP_ORIGIN=http://localhost:5173
 # Generate a unique local value, for example with: openssl rand -hex 32
 WEB_SESSION_SECRET=
+# Optional: Sentry DSN for web client and Worker error monitoring
+SENTRY_DSN=

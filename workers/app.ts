@@ -1,3 +1,4 @@
+import { withSentry } from "@sentry/cloudflare";
 import { createRequestHandler } from "react-router";
 
 import {
@@ -13,6 +14,7 @@ import {
   resolveRequestId,
   validateMutationOrigin,
 } from "../app/middleware/security.server";
+import { buildCloudflareSentryOptions, readSentryDsn } from "../app/observability/sentry.server";
 
 type ReactRouterRequestHandler = ReturnType<typeof createRequestHandler>;
 
@@ -96,7 +98,7 @@ function buildEdgeCacheKey(url: URL, deploymentVersion: string): Request {
   return new Request(cacheUrl.toString(), { method: "GET" });
 }
 
-export default {
+export default withSentry((env) => buildCloudflareSentryOptions(env), {
   async fetch(request, env, ctx) {
     const startedAt = performance.now();
     const requestUrl = new URL(request.url);
@@ -167,6 +169,7 @@ export default {
         durationMs: totalDurationMs,
         apiDurationMs: timingSummary.apiDurationMs,
         apiCalls: timingSummary.apiCalls,
+        sentryDsn: readSentryDsn(env),
         url: requestUrl,
       });
 
@@ -195,4 +198,4 @@ export default {
       finishRequestTiming(slotId);
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);

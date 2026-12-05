@@ -47,13 +47,6 @@ jobs:
           pnpm typecheck
           pnpm test
 
-      - name: Build
-        env:
-          CLOUDFLARE_ENV: development
-        run: |
-          pnpm build
-          pnpm check:bundle
-
       - name: Prepare deployment metadata
         id: metadata
         env:
@@ -61,6 +54,17 @@ jobs:
         run: |
           echo "commit=${DEPLOYMENT_COMMIT}" >> "$GITHUB_OUTPUT"
           echo "version=dev-${DEPLOYMENT_COMMIT:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          CLOUDFLARE_ENV: development
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: tripdly-tech-limited
+          SENTRY_PROJECT: hyre-web
+          SENTRY_RELEASE: ${{ steps.metadata.outputs.version }}
+        run: |
+          pnpm build
+          pnpm check:bundle
 
       - name: Deploy
         env:

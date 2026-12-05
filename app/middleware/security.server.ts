@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "~/api/http-status";
+import { parseSentryDsnOrigin } from "~/observability/sentry-shared";
 import { formatServerTiming } from "./request-timing.server";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -32,11 +33,19 @@ const ENVIRONMENTS_WITH_DEVELOPMENT_R2_IMAGES = new Set<DeploymentEnvironment>([
   "preview",
 ]);
 
-function buildContentSecurityPolicy(imageSources: readonly string[]): string {
+function buildContentSecurityPolicy(
+  imageSources: readonly string[],
+  sentryOrigin?: string,
+): string {
+  const connectSources = ["'self'", "ws:", "wss:", "https://cloudflareinsights.com"];
+  if (sentryOrigin) {
+    connectSources.push(sentryOrigin);
+  }
+
   return [
     "default-src 'self'",
     "base-uri 'self'",
-    "connect-src 'self' ws: wss: https://cloudflareinsights.com",
+    `connect-src ${connectSources.join(" ")}`,
     "font-src 'self' https://fonts.gstatic.com",
     "form-action 'self'",
     "frame-ancestors 'self'",
@@ -47,30 +56,30 @@ function buildContentSecurityPolicy(imageSources: readonly string[]): string {
   ].join("; ");
 }
 
-const DEFAULT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(["'self'", "data:", "blob:"]);
-const DEVELOPMENT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy([
-  "'self'",
-  "data:",
-  "blob:",
-  DEVELOPMENT_R2_IMAGE_SOURCE,
-]);
-const PRODUCTION_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy([
-  "'self'",
-  "data:",
-  "blob:",
-  PRODUCTION_R2_IMAGE_SOURCE,
-]);
+const DEFAULT_IMAGE_SOURCES = ["'self'", "data:", "blob:"] as const;
+const DEVELOPMENT_IMAGE_SOURCES = [...DEFAULT_IMAGE_SOURCES, DEVELOPMENT_R2_IMAGE_SOURCE] as const;
+const PRODUCTION_IMAGE_SOURCES = [...DEFAULT_IMAGE_SOURCES, PRODUCTION_R2_IMAGE_SOURCE] as const;
 
-function contentSecurityPolicy(environment: DeploymentEnvironment): string {
+const DEFAULT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(DEFAULT_IMAGE_SOURCES);
+const DEVELOPMENT_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(DEVELOPMENT_IMAGE_SOURCES);
+const PRODUCTION_CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(PRODUCTION_IMAGE_SOURCES);
+
+function contentSecurityPolicy(environment: DeploymentEnvironment, sentryOrigin?: string): string {
   if (ENVIRONMENTS_WITH_DEVELOPMENT_R2_IMAGES.has(environment)) {
-    return DEVELOPMENT_CONTENT_SECURITY_POLICY;
+    return sentryOrigin
+      ? buildContentSecurityPolicy(DEVELOPMENT_IMAGE_SOURCES, sentryOrigin)
+      : DEVELOPMENT_CONTENT_SECURITY_POLICY;
   }
 
   if (environment === "production") {
-    return PRODUCTION_CONTENT_SECURITY_POLICY;
+    return sentryOrigin
+      ? buildContentSecurityPolicy(PRODUCTION_IMAGE_SOURCES, sentryOrigin)
+      : PRODUCTION_CONTENT_SECURITY_POLICY;
   }
 
-  return DEFAULT_CONTENT_SECURITY_POLICY;
+  return sentryOrigin
+    ? buildContentSecurityPolicy(DEFAULT_IMAGE_SOURCES, sentryOrigin)
+    : DEFAULT_CONTENT_SECURITY_POLICY;
 }
 
 export type PreparedRequest = {
@@ -127,6 +136,7 @@ export function applyResponsePolicy(
     durationMs?: number;
     apiDurationMs?: number;
     apiCalls?: number;
+    sentryDsn?: string;
     url?: URL;
   },
 ) {
@@ -159,7 +169,8 @@ export function applyResponsePolicy(
   if (options.deploymentCommit && SAFE_DEPLOYMENT_COMMIT.test(options.deploymentCommit)) {
     headers.set("X-Commit-SHA", options.deploymentCommit);
   }
-  headers.set("Content-Security-Policy", contentSecurityPolicy(options.environment));
+  const sentryOrigin = parseSentryDsnOrigin(options.sentryDsn);
+  headers.set("Content-Security-Policy", contentSecurityPolicy(options.environment, sentryOrigin));
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
   headers.set("Cross-Origin-Resource-Policy", "same-origin");
   headers.set(

@@ -13,6 +13,7 @@ import { ServerRouter } from "react-router";
 import { setEdgeClientSecret } from "~/api/api.server";
 import { HTTP_STATUS } from "~/api/http-status";
 import { extractTraceId } from "~/middleware/request-timing.server";
+import { captureServerException } from "~/observability/sentry.server";
 
 setEdgeClientSecret((env as { EDGE_CLIENT_SECRET?: string }).EDGE_CLIENT_SECRET);
 
@@ -56,9 +57,15 @@ const loggingInstrumentation: ServerInstrumentation = {
 
 export const instrumentations = [loggingInstrumentation];
 
-export const handleError: HandleErrorFunction = (_error, { request }) => {
+export const handleError: HandleErrorFunction = (error, { request }) => {
   if (!request.signal.aborted) {
-    logRenderingError("react-router.request-error", request);
+    logRenderingError("react-router.request-error", request, error);
+    captureServerException(error, {
+      request,
+      event: "react-router.request-error",
+      requestId: request.headers.get("x-request-id") ?? undefined,
+      traceId: extractTraceId(request.headers.get("traceparent")),
+    });
   }
 };
 
@@ -86,13 +93,19 @@ export default async function handleRequest(
     <ServerRouter context={routerContext} url={request.url} />,
     {
       signal: AbortSignal.timeout(streamTimeout + 1000),
-      onError() {
+      onError(error) {
         responseStatusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR;
         // Log streaming rendering errors from inside the shell. Don't log
         // errors encountered during initial shell rendering since they'll
         // reject and get logged in handleDocumentRequest.
         if (shellRendered) {
-          logRenderingError("react-router.stream-error", request);
+          logRenderingError("react-router.stream-error", request, error);
+          captureServerException(error, {
+            request,
+            event: "react-router.stream-error",
+            requestId: request.headers.get("x-request-id") ?? undefined,
+            traceId: extractTraceId(request.headers.get("traceparent")),
+          });
         }
       },
     },
@@ -139,6 +152,7 @@ async function observeRoute(
 function logRenderingError(
   event: "react-router.request-error" | "react-router.stream-error",
   request: Request,
+  error?: unknown,
 ) {
   const traceId = extractTraceId(request.headers.get("traceparent"));
 
@@ -147,6 +161,7 @@ function logRenderingError(
       event,
       requestId: request.headers.get("x-request-id") ?? "missing",
       ...(traceId ? { traceId } : {}),
+      ...(error instanceof Error ? { errorName: error.name } : {}),
     }),
   );
 }

@@ -5,7 +5,38 @@ import type {
   InstrumentationClientRouterResult,
   InstrumentationHandlerResult,
 } from "react-router";
+import { isRouteErrorResponse } from "react-router";
 import { HydratedRouter } from "react-router/dom";
+
+import { HTTP_STATUS } from "~/api/http-status";
+import {
+  type ClientErrorContext,
+  installEarlyClientErrorCapture,
+  readClientSentryConfig,
+  reportClientError,
+  scheduleSentryClientLoad,
+} from "~/observability/sentry-bootstrap.client";
+
+function reportEntryError(
+  error: unknown,
+  context: ClientErrorContext,
+  componentStack?: string | null,
+): void {
+  const loggedLocally = import.meta.env.DEV || !readClientSentryConfig();
+  if (loggedLocally) {
+    if (componentStack) {
+      console.error(error, componentStack);
+    } else {
+      console.error(error);
+    }
+  }
+
+  reportClientError(error, {
+    ...context,
+    ...(componentStack ? { componentStack } : {}),
+    ...(loggedLocally ? { loggedLocally: true } : {}),
+  });
+}
 
 const performanceInstrumentation: ClientInstrumentation = {
   router({ instrument }) {
@@ -24,14 +55,53 @@ const performanceInstrumentation: ClientInstrumentation = {
   },
 };
 
+installEarlyClientErrorCapture();
+
 startTransition(() => {
   hydrateRoot(
     document,
     <StrictMode>
-      <HydratedRouter instrumentations={[performanceInstrumentation]} />
+      <HydratedRouter
+        instrumentations={[performanceInstrumentation]}
+        onError={(error, info) => {
+          if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+            return;
+          }
+
+          reportEntryError(
+            error,
+            { source: "react-router-client" },
+            info.errorInfo?.componentStack,
+          );
+        }}
+      />
     </StrictMode>,
+    {
+      onUncaughtError(error, errorInfo) {
+        reportEntryError(
+          error,
+          {
+            source: "react-uncaught",
+            mechanism: {
+              handled: false,
+              type: "react.uncaught",
+            },
+          },
+          errorInfo.componentStack,
+        );
+      },
+      onCaughtError(error, errorInfo) {
+        if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+          return;
+        }
+
+        reportEntryError(error, { source: "react-caught" }, errorInfo.componentStack);
+      },
+    },
   );
 });
+
+scheduleSentryClientLoad();
 
 async function measureRouterOperation(
   operation: "fetcher" | "navigation",
