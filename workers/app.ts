@@ -153,8 +153,8 @@ export default {
 
     try {
       const originError = validateMutationOrigin(preparedRequest, requestUrl);
-      const handler = await getRequestHandler();
-      const response = originError ?? optimizeHtmlResponse(await handler(preparedRequest));
+      const response =
+        originError ?? optimizeHtmlResponse(await (await getRequestHandler())(preparedRequest));
       const finishedAt = performance.now();
       const timingSummary = finishRequestTiming(slotId, finishedAt);
       const totalDurationMs = finishedAt - startedAt;
