@@ -380,4 +380,32 @@ describe("applyResponsePolicy", () => {
 
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
+
+  it("allows only the exact Sentry ingest origin in connect-src when a valid DSN is configured", () => {
+    const connectSrc = (sentryDsn?: string) => {
+      const csp =
+        applyResponsePolicy(new Request("https://hyre.example/"), new Response(null), {
+          environment: "production",
+          requestId: "request-123",
+          sentryDsn,
+        }).headers.get("content-security-policy") ?? "";
+      return csp.split("; ").find((directive) => directive.startsWith("connect-src ")) ?? "";
+    };
+
+    expect(connectSrc("https://publicKey@o123456.ingest.sentry.io/987654")).toBe(
+      "connect-src 'self' ws: wss: https://cloudflareinsights.com https://o123456.ingest.sentry.io",
+    );
+    expect(connectSrc("https://publicKey@o42.ingest.de.sentry.io/123")).toBe(
+      "connect-src 'self' ws: wss: https://cloudflareinsights.com https://o42.ingest.de.sentry.io",
+    );
+    expect(connectSrc("https://publicKey@evil.example.com/123")).toBe(
+      "connect-src 'self' ws: wss: https://cloudflareinsights.com",
+    );
+    expect(connectSrc(undefined)).toBe(
+      "connect-src 'self' ws: wss: https://cloudflareinsights.com",
+    );
+    expect(connectSrc("https://publicKey@o123456.ingest.sentry.io/987654")).not.toContain(
+      "*.sentry.io",
+    );
+  });
 });

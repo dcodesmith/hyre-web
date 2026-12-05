@@ -53,6 +53,14 @@ describe("deployment configuration", () => {
     expect(development).toContain("name: development");
     expect(development).toContain("CLOUDFLARE_ENV: development");
     expect(development).toContain(`version=dev-\${DEPLOYMENT_COMMIT:0:7}`);
+    expect(development).toContain(
+      `SENTRY_AUTH_TOKEN: ${githubExpression("secrets.SENTRY_AUTH_TOKEN")}`,
+    );
+    expect(development).toContain("SENTRY_ORG: tripdly-tech-limited");
+    expect(development).toContain("SENTRY_PROJECT: hyre-web");
+    expect(development).toContain(
+      `SENTRY_RELEASE: ${githubExpression("steps.metadata.outputs.version")}`,
+    );
     expect(development).toContain("EXPECTED_DEPLOYMENT_COMMIT");
     expect(development).toContain("EXPECTED_DEPLOYMENT_VERSION");
     expect(development).toContain(
@@ -77,6 +85,14 @@ describe("deployment configuration", () => {
     );
     expect(production).toContain(
       `DEPLOYMENT_VERSION: ${githubExpression("needs.verify.outputs.release_version")}`,
+    );
+    expect(production).toContain(
+      `SENTRY_AUTH_TOKEN: ${githubExpression("secrets.SENTRY_AUTH_TOKEN")}`,
+    );
+    expect(production).toContain("SENTRY_ORG: tripdly-tech-limited");
+    expect(production).toContain("SENTRY_PROJECT: hyre-web");
+    expect(production).toContain(
+      `SENTRY_RELEASE: ${githubExpression("needs.verify.outputs.release_version")}`,
     );
     expect(production).toContain("EXPECTED_DEPLOYMENT_COMMIT");
     expect(production).toContain("EXPECTED_DEPLOYMENT_VERSION");

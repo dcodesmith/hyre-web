@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hyre-web",
   "compatibility_date": "2026-08-17",
+  "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
   "preview_urls": true,
   "vars": {

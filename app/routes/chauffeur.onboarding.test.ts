@@ -803,7 +803,7 @@ describe("chauffeur onboarding page identity", () => {
           id: "root",
           params: {},
           pathname: "/",
-          loaderData: undefined,
+          loaderData: { sentry: null },
           handle: undefined,
         },
         {

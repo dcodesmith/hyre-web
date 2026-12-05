@@ -157,6 +157,10 @@ jobs:
       - name: Build
         env:
           CLOUDFLARE_ENV: production
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: tripdly-tech-limited
+          SENTRY_PROJECT: hyre-web
+          SENTRY_RELEASE: ${{ needs.verify.outputs.release_version }}
         run: |
           pnpm build
           pnpm check:bundle

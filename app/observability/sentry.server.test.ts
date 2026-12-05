@@ -1,0 +1,153 @@
+import { describe, expect, it, vi } from "vitest";
+
+const { captureException, isInitialized, setTag, withScope } = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  isInitialized: vi.fn(() => true),
+  setTag: vi.fn(),
+  withScope: vi.fn((callback: (scope: { setTag: typeof setTag }) => void) => {
+    callback({ setTag });
+  }),
+}));
+
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    APP_ENV: "production",
+    DEPLOYMENT_VERSION: "v1.2.3",
+    SENTRY_DSN: "https://publicKey@o123456.ingest.sentry.io/987654",
+  },
+}));
+
+vi.mock("@sentry/cloudflare", () => ({
+  captureException,
+  isInitialized,
+  withScope,
+}));
+
+import {
+  buildCloudflareSentryOptions,
+  captureServerException,
+  getPublicSentryConfig,
+  getPublicSentryConfigFromWorkerEnv,
+  readSentryDsn,
+} from "./sentry.server";
+
+describe("sentry.server", () => {
+  it("reads and validates SENTRY_DSN without exposing server secrets", () => {
+    expect(readSentryDsn({ SENTRY_DSN: "  https://key@o1.ingest.sentry.io/2  " })).toBe(
+      "https://key@o1.ingest.sentry.io/2",
+    );
+    expect(readSentryDsn({ SENTRY_DSN: "   " })).toBeUndefined();
+    expect(readSentryDsn(undefined)).toBeUndefined();
+
+    expect(
+      getPublicSentryConfig({
+        APP_ENV: "production",
+        DEPLOYMENT_VERSION: "v1.0.0",
+        SENTRY_DSN: "https://key@o1.ingest.sentry.io/2",
+        WEB_SESSION_SECRET: "super-secret",
+      }),
+    ).toEqual({
+      dsn: "https://key@o1.ingest.sentry.io/2",
+      environment: "production",
+      release: "v1.0.0",
+    });
+
+    expect(
+      getPublicSentryConfig({
+        APP_ENV: "production",
+        SENTRY_DSN: "https://key@evil.example.com/2",
+      }),
+    ).toBeNull();
+
+    expect(getPublicSentryConfigFromWorkerEnv()).toEqual({
+      dsn: "https://publicKey@o123456.ingest.sentry.io/987654",
+      environment: "production",
+      release: "v1.2.3",
+    });
+  });
+
+  it("builds errors-only, PII-hardened Cloudflare Sentry options", () => {
+    const enabled = buildCloudflareSentryOptions({
+      APP_ENV: "production",
+      DEPLOYMENT_VERSION: "v1.0.0",
+      SENTRY_DSN: "https://key@o1.ingest.sentry.io/2",
+    } as unknown as Env);
+
+    expect(enabled).toMatchObject({
+      dsn: "https://key@o1.ingest.sentry.io/2",
+      enabled: true,
+      environment: "production",
+      release: "v1.0.0",
+      tracesSampleRate: 0,
+      maxBreadcrumbs: 0,
+      sendClientReports: false,
+      dataCollection: {
+        userInfo: false,
+        cookies: false,
+        httpHeaders: { request: false, response: false },
+        httpBodies: [],
+        urlQueryParams: false,
+      },
+    });
+
+    const disabled = buildCloudflareSentryOptions({
+      APP_ENV: "development",
+      DEPLOYMENT_VERSION: "local",
+    } as unknown as Env);
+
+    expect(disabled.enabled).toBe(false);
+    expect(disabled.dsn).toBeUndefined();
+  });
+
+  it("skips aborted requests and 4xx route responses while capturing 5xx errors with safe tags", () => {
+    captureException.mockClear();
+    setTag.mockClear();
+
+    const controller = new AbortController();
+    controller.abort();
+    captureServerException(new Error("aborted"), {
+      request: new Request("https://tripdly.com/search", { signal: controller.signal }),
+      event: "react-router.request-error",
+    });
+    expect(captureException).not.toHaveBeenCalled();
+
+    captureServerException(
+      { status: 404, statusText: "Not Found", internal: false, data: null },
+      {
+        request: new Request("https://tripdly.com/missing"),
+        event: "react-router.request-error",
+      },
+    );
+    expect(captureException).not.toHaveBeenCalled();
+
+    const serverRouteErr = {
+      status: 500,
+      statusText: "Internal Server Error",
+      internal: true,
+      data: null,
+    };
+    captureServerException(serverRouteErr, {
+      request: new Request("https://tripdly.com/broken"),
+      event: "react-router.request-error",
+    });
+    expect(captureException).toHaveBeenCalledWith(serverRouteErr);
+    captureException.mockClear();
+    setTag.mockClear();
+
+    const err = new Error("Boom");
+    captureServerException(err, {
+      request: new Request("https://tripdly.com/bookings/guest?token=secret", { method: "POST" }),
+      event: "react-router.request-error",
+      requestId: "req-abc",
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+    });
+
+    expect(captureException).toHaveBeenCalledWith(err);
+    expect(setTag).toHaveBeenCalledWith("error.source", "worker");
+    expect(setTag).toHaveBeenCalledWith("error.event", "react-router.request-error");
+    expect(setTag).toHaveBeenCalledWith("http.method", "POST");
+    expect(setTag).toHaveBeenCalledWith("http.pathname", "/bookings/guest");
+    expect(setTag).toHaveBeenCalledWith("request.id", "req-abc");
+    expect(setTag).toHaveBeenCalledWith("otel.trace_id", "4bf92f3577b34da6a3ce929d0e0e4736");
+  });
+});
