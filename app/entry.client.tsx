@@ -11,9 +11,22 @@ import { HydratedRouter } from "react-router/dom";
 import { HTTP_STATUS } from "~/api/http-status";
 import {
   installEarlyClientErrorCapture,
+  readClientSentryConfig,
   reportClientError,
   scheduleSentryClientLoad,
 } from "~/observability/sentry-bootstrap.client";
+
+function logClientErrorLocally(error: unknown, componentStack?: string | null): void {
+  if (!import.meta.env.DEV && readClientSentryConfig()) {
+    return;
+  }
+
+  if (componentStack) {
+    console.error(error, componentStack);
+  } else {
+    console.error(error);
+  }
+}
 
 const performanceInstrumentation: ClientInstrumentation = {
   router({ instrument }) {
@@ -40,24 +53,33 @@ startTransition(() => {
     <StrictMode>
       <HydratedRouter
         instrumentations={[performanceInstrumentation]}
-        onError={(error) => {
+        onError={(error, info) => {
           if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
             return;
           }
 
+          logClientErrorLocally(error, info.errorInfo?.componentStack);
           reportClientError(error, { source: "react-router-client" });
         }}
       />
     </StrictMode>,
     {
-      onUncaughtError(error) {
-        reportClientError(error, { source: "react-uncaught" });
+      onUncaughtError(error, errorInfo) {
+        logClientErrorLocally(error, errorInfo.componentStack);
+        reportClientError(error, {
+          source: "react-uncaught",
+          mechanism: {
+            handled: false,
+            type: "react.uncaught",
+          },
+        });
       },
-      onCaughtError(error) {
+      onCaughtError(error, errorInfo) {
         if (isRouteErrorResponse(error) && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
           return;
         }
 
+        logClientErrorLocally(error, errorInfo.componentStack);
         reportClientError(error, { source: "react-caught" });
       },
     },

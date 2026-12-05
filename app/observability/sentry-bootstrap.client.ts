@@ -1,8 +1,18 @@
 import { isValidSentryDsn, type PublicSentryConfig } from "./sentry-shared";
 
+export type ClientErrorMechanism = {
+  handled: boolean;
+  type?: string;
+};
+
+export type ClientErrorContext = {
+  source: string;
+  mechanism?: ClientErrorMechanism;
+};
+
 export type QueuedClientError = {
   error: unknown;
-  context?: { source: string };
+  context?: ClientErrorContext;
 };
 
 const MAX_QUEUED_ERRORS = 20;
@@ -12,7 +22,9 @@ const queuedErrors: QueuedClientError[] = [];
 let earlyListenersInstalled = false;
 let loadScheduled = false;
 let loadPromise: Promise<void> | null = null;
-let loadedCaptureFn: ((error: unknown, context?: { source: string }) => void) | null = null;
+let loadedCaptureFn: ((error: unknown, context?: ClientErrorContext) => void) | null = null;
+let windowErrorListener: ((event: ErrorEvent) => void) | null = null;
+let unhandledRejectionListener: ((event: PromiseRejectionEvent) => void) | null = null;
 
 export function readClientSentryConfig(): PublicSentryConfig | null {
   if (typeof document === "undefined") {
@@ -54,6 +66,22 @@ function drainQueue(): QueuedClientError[] {
   return queuedErrors.splice(0, queuedErrors.length);
 }
 
+function removeEarlyGlobalListeners(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  if (windowErrorListener) {
+    window.removeEventListener("error", windowErrorListener);
+    windowErrorListener = null;
+  }
+
+  if (unhandledRejectionListener) {
+    window.removeEventListener("unhandledrejection", unhandledRejectionListener);
+    unhandledRejectionListener = null;
+  }
+}
+
 function loadSentryClient(): Promise<void> {
   if (loadPromise) {
     return loadPromise;
@@ -66,8 +94,9 @@ function loadSentryClient(): Promise<void> {
 
   loadPromise = import("./sentry.client")
     .then((mod) => {
-      loadedCaptureFn = mod.captureLoadedClientError;
       mod.initSentryClient(config, drainQueue());
+      loadedCaptureFn = mod.captureLoadedClientError;
+      removeEarlyGlobalListeners();
     })
     .catch(() => {
       loadPromise = null;
@@ -76,7 +105,7 @@ function loadSentryClient(): Promise<void> {
   return loadPromise;
 }
 
-export function reportClientError(error: unknown, context?: { source: string }): void {
+export function reportClientError(error: unknown, context?: ClientErrorContext): void {
   if (loadedCaptureFn) {
     loadedCaptureFn(error, context);
     return;
@@ -95,7 +124,7 @@ export function reportClientError(error: unknown, context?: { source: string }):
 }
 
 export function installEarlyClientErrorCapture(): void {
-  if (earlyListenersInstalled || typeof window === "undefined") {
+  if (earlyListenersInstalled || loadedCaptureFn || typeof window === "undefined") {
     return;
   }
 
@@ -105,15 +134,36 @@ export function installEarlyClientErrorCapture(): void {
 
   earlyListenersInstalled = true;
 
-  window.addEventListener("error", (event) => {
+  windowErrorListener = (event) => {
+    if (loadedCaptureFn) {
+      return;
+    }
+
     reportClientError(event.error ?? new Error(event.message || "Unhandled window error"), {
       source: "window-error",
+      mechanism: {
+        handled: false,
+        type: "auto.browser.global_handlers.onerror",
+      },
     });
-  });
+  };
 
-  window.addEventListener("unhandledrejection", (event) => {
-    reportClientError(event.reason, { source: "unhandled-rejection" });
-  });
+  unhandledRejectionListener = (event) => {
+    if (loadedCaptureFn) {
+      return;
+    }
+
+    reportClientError(event.reason, {
+      source: "unhandled-rejection",
+      mechanism: {
+        handled: false,
+        type: "auto.browser.global_handlers.onunhandledrejection",
+      },
+    });
+  };
+
+  window.addEventListener("error", windowErrorListener);
+  window.addEventListener("unhandledrejection", unhandledRejectionListener);
 }
 
 export function scheduleSentryClientLoad(): void {

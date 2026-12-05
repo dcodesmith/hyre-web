@@ -1,9 +1,9 @@
 import * as Sentry from "@sentry/react-router";
 
-import type { QueuedClientError } from "./sentry-bootstrap.client";
+import type { ClientErrorContext, QueuedClientError } from "./sentry-bootstrap.client";
 import { type PublicSentryConfig, sanitizeSentryEvent } from "./sentry-shared";
 
-export function captureLoadedClientError(error: unknown, context?: { source: string }): void {
+export function captureLoadedClientError(error: unknown, context?: ClientErrorContext): void {
   if (!Sentry.isInitialized()) {
     return;
   }
@@ -11,6 +11,11 @@ export function captureLoadedClientError(error: unknown, context?: { source: str
   Sentry.withScope((scope) => {
     if (context?.source) {
       scope.setTag("error.source", context.source);
+    }
+
+    if (context?.mechanism) {
+      Sentry.captureException(error, { mechanism: context.mechanism });
+      return;
     }
 
     Sentry.captureException(error);
