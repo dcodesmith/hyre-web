@@ -34,6 +34,17 @@ async function signInCustomer(context: BrowserContext) {
   ]);
 }
 
+async function waitForPhoneFormHydration(page: Page) {
+  await page.waitForFunction(() => {
+    const input = document.getElementById("booking-phone-number");
+    if (!(input instanceof HTMLInputElement) || !input.form) {
+      return false;
+    }
+
+    return Object.keys(input.form).some((key) => key.startsWith("__reactProps$"));
+  });
+}
+
 test("renders crawlable car metadata and booking controls from the fixture", async ({
   page,
   viewport,
@@ -181,6 +192,7 @@ test("uses Enter to send and verify a signed-in customer's phone", async ({ cont
     const payNow = page.getByRole("button", { name: "Pay Now", exact: true });
 
     await expect(page.getByText("Order Total").filter({ visible: true })).toBeVisible();
+    await waitForPhoneFormHydration(page);
     await expect(payNow).toBeDisabled();
 
     await page.getByLabel("Phone Number").press("Enter");
@@ -211,6 +223,7 @@ test("uses Enter to verify a guest phone before Pay Now enables", async ({ page 
     const payNow = page.getByRole("button", { name: "Pay Now", exact: true });
 
     await expect(page.getByText("Order Total").filter({ visible: true })).toBeVisible();
+    await waitForPhoneFormHydration(page);
     await page.getByLabel("Full Name").fill("Ada Lovelace");
     await page.getByLabel("Email Address").fill("ada@example.com");
     await expect(payNow).toBeDisabled();
