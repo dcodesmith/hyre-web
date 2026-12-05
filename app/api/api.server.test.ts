@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { beginRequestTiming, finishRequestTiming } from "~/middleware/request-timing.server";
 import {
   ApiRequestError,
   createApiClient,
@@ -32,7 +33,9 @@ describe("createApiClient", () => {
       headers: {
         cookie: "session=secret",
         origin: "https://hyre.example",
-        traceparent: "00-trace-parent",
+        traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        tracestate: "vendor=1",
+        baggage: "userId=spoofed",
         "x-request-id": "request-123",
         "cf-connecting-ip": "203.0.113.10",
         "cf-ipcountry": "NG",
@@ -56,7 +59,11 @@ describe("createApiClient", () => {
     expect(headers.get("accept")).toBe("application/json");
     expect(headers.get("content-type")).toBeNull();
     expect(headers.get("x-request-id")).toBe("request-123");
-    expect(headers.get("traceparent")).toBe("00-trace-parent");
+    expect(headers.get("traceparent")).toBe(
+      "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    );
+    expect(headers.get("tracestate")).toBe("vendor=1");
+    expect(headers.get("baggage")).toBeNull();
     expect(headers.get("cookie")).toBeNull();
     expect(headers.get("origin")).toBeNull();
     expect(headers.get("cf-connecting-ip")).toBe("203.0.113.10");
@@ -70,6 +77,101 @@ describe("createApiClient", () => {
       status: HTTP_STATUS.OK,
     });
     expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+  });
+
+  it("records upstream API timing into the active request slot without forwarding the internal header", async () => {
+    let capturedHeaders: Headers | undefined;
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    try {
+      const incoming = new Request("https://hyre.example/cars/2024-toyota--0123456789abcdef", {
+        headers: {
+          "x-request-id": "k6-web-run1-1-0-1",
+          traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        },
+      });
+      const slotId = beginRequestTiming(incoming);
+      const client = createApiClient({
+        apiOrigin: "https://api.example",
+        fetchImpl: async (_input, init) => {
+          capturedHeaders = new Headers(init?.headers);
+          return jsonResponse({ ok: true });
+        },
+      });
+
+      await client.request({
+        path: "/api/cars/by-ref/0123456789abcdef?from=2026-12-05",
+        request: incoming,
+        schema: okSchema,
+      });
+
+      const summary = finishRequestTiming(slotId);
+      expect(summary.apiCalls).toBe(1);
+      expect(summary.apiDurationMs).toBeGreaterThanOrEqual(0);
+      expect(capturedHeaders?.get("x-hyre-timing-slot")).toBeNull();
+
+      expect(infoSpy).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({
+        event: "api.request",
+        requestId: "k6-web-run1-1-0-1",
+        traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+        method: "GET",
+        path: "/api/cars/by-ref/:id",
+        status: HTTP_STATUS.OK,
+        outcome: "ok",
+      });
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("drops invalid traceparent/tracestate headers and logs Zod contract failures as warn", async () => {
+    let capturedHeaders: Headers | undefined;
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      const incoming = new Request("https://hyre.example/search", {
+        headers: {
+          "x-request-id": "req-contract-1",
+          traceparent: "00-not-a-valid-traceparent",
+          tracestate: "vendor=1",
+          baggage: "secret=value",
+        },
+      });
+      const client = createApiClient({
+        apiOrigin: "https://api.example",
+        fetchImpl: async (_input, init) => {
+          capturedHeaders = new Headers(init?.headers);
+          return jsonResponse({ unexpected: true });
+        },
+      });
+
+      await expect(
+        client.request({
+          path: "/api/cars/categories",
+          request: incoming,
+          schema: okSchema,
+        }),
+      ).rejects.toMatchObject({ kind: "contract", status: HTTP_STATUS.BAD_GATEWAY });
+
+      expect(capturedHeaders?.get("traceparent")).toBeNull();
+      expect(capturedHeaders?.get("tracestate")).toBeNull();
+      expect(capturedHeaders?.get("baggage")).toBeNull();
+      expect(infoSpy).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(warnSpy.mock.calls[0]?.[0]))).toMatchObject({
+        event: "api.request",
+        requestId: "req-contract-1",
+        method: "GET",
+        path: "/api/cars/categories",
+        status: HTTP_STATUS.BAD_GATEWAY,
+        outcome: "contract",
+      });
+    } finally {
+      infoSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
   });
 
   it("sends the edge secret only with a Cloudflare client IP", async () => {

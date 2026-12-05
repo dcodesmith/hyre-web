@@ -65,6 +65,28 @@ Conceptual `wrangler.jsonc`:
 
 Use the compatibility settings emitted by the current official template. For new Workers with a compatibility date on or after 2026-08-04, Cloudflare enables current Node compatibility behavior by date and redundant flags may be omitted. Compatibility does not justify retaining filesystem, process-lifetime, TCP, Prisma, or PDFKit code.
 
+### Unified Tracing (Cloudflare Workers -> Grafana Cloud OTLP)
+
+`hyre-web` preserves incoming `traceparent`, `tracestate`, `baggage`, and `x-request-id` headers across Cloudflare Workers and the API, and emits split `Server-Timing` (`api;dur=..., app;dur=...`) plus `worker.request` / `api.request` / `react-router.*` structured logs with `traceId`.
+
+To view Cloudflare Worker spans and API/Postgres spans inside the **same** Grafana Tempo waterfall:
+
+1. In Cloudflare Dashboard (**Workers & Pages -> Observability -> Destinations**), create an OTLP destination (for example `grafana-cloud-traces`) pointing to your Grafana Cloud OTLP traces endpoint (`<OTEL_EXPORTER_OTLP_ENDPOINT>/v1/traces`) with your existing `Authorization: Basic ...` header.
+2. Once the destination exists in the Cloudflare account, attach its name in `wrangler.jsonc` under `observability.traces.destinations` (do not commit a destination name before creating it in Cloudflare, because `wrangler deploy` rejects unknown destinations):
+
+```jsonc
+"observability": {
+  "enabled": true,
+  "redact_query_string": true,
+  "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 },
+  "traces": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "destinations": ["grafana-cloud-traces"]
+  }
+}
+```
+
 ## Environment and secrets
 
 ### Required web runtime configuration

@@ -12,6 +12,7 @@ import { ServerRouter } from "react-router";
 
 import { setEdgeClientSecret } from "~/api/api.server";
 import { HTTP_STATUS } from "~/api/http-status";
+import { extractTraceId } from "~/middleware/request-timing.server";
 
 setEdgeClientSecret((env as { EDGE_CLIENT_SECRET?: string }).EDGE_CLIENT_SECRET);
 
@@ -28,10 +29,12 @@ const loggingInstrumentation: ServerInstrumentation = {
         const startedAt = performance.now();
         const result = await callRequest();
 
+        const traceId = extractTraceId(request.headers.get("traceparent"));
         console.info(
           JSON.stringify({
             event: "react-router.request",
             requestId: request.headers.get("x-request-id") ?? "missing",
+            ...(traceId ? { traceId } : {}),
             method: request.method,
             pattern: result.meta?.pattern ?? "unmatched",
             status: result.statusCode,
@@ -117,10 +120,13 @@ async function observeRoute(
   const startedAt = performance.now();
   const result = await callRoute();
 
+  const traceId = extractTraceId(info.request.headers.get("traceparent"));
+
   console.info(
     JSON.stringify({
       event: `react-router.${operation}`,
       requestId: info.request.headers.get("x-request-id") ?? "missing",
+      ...(traceId ? { traceId } : {}),
       method: info.request.method,
       routeId,
       pattern: info.pattern,
@@ -134,10 +140,13 @@ function logRenderingError(
   event: "react-router.request-error" | "react-router.stream-error",
   request: Request,
 ) {
+  const traceId = extractTraceId(request.headers.get("traceparent"));
+
   console.error(
     JSON.stringify({
       event,
       requestId: request.headers.get("x-request-id") ?? "missing",
+      ...(traceId ? { traceId } : {}),
     }),
   );
 }
