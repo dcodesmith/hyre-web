@@ -164,7 +164,7 @@ export function setup() {
   }
 
   const home = safeGet(ctx, "web", "/", "homepage_setup");
-  if (home.status !== 200 || !home.body.includes("Tripdly")) {
+  if (!isHealthyStorefrontPage(home)) {
     throw new Error(`Web homepage check failed with status ${home.status}`);
   }
   if (EXPECTED_WEB_COMMIT && responseHeader(home, "x-commit-sha") !== EXPECTED_WEB_COMMIT) {
@@ -179,6 +179,11 @@ export function setup() {
   }
 
   const categories = safeGet(ctx, "api", "/api/cars/categories?limit=20", "categories_setup");
+  if (categories.status !== 200 || !Array.isArray(readJson(categories, "allCars"))) {
+    throw new Error(
+      `API categories setup check failed with status ${categories.status} or malformed payload`,
+    );
+  }
   const cars = extractCars(categories);
   if (cars.length === 0) {
     console.warn("SKIP car detail and pricing preview: categories returned no fixture cars");
@@ -203,13 +208,12 @@ export default function (data) {
 function runSmokeIteration(ctx, cars) {
   const home = safeGet(ctx, "web", "/", "homepage");
   check(home, {
-    "homepage renders": (response) => response.status === 200 && response.body.includes("Tripdly"),
+    "homepage renders": isHealthyStorefrontPage,
   });
 
   const search = safeGet(ctx, "web", SEARCH_PATHS[0], "search_page");
   check(search, {
-    "search page renders": (response) =>
-      response.status === 200 && response.body.includes("Tripdly"),
+    "search page renders": isHealthyStorefrontPage,
   });
 
   const faq = safeGet(ctx, "web", "/faq", "faq_page");
@@ -246,14 +250,13 @@ function runSmokeIteration(ctx, cars) {
 function runLoadIteration(ctx, cars) {
   const home = safeGet(ctx, "web", "/", "homepage");
   check(home, {
-    "homepage renders": (response) => response.status === 200 && response.body.includes("Tripdly"),
+    "homepage renders": isHealthyStorefrontPage,
   });
   thinkTime();
 
   const search = safeGet(ctx, "web", pickRandom(SEARCH_PATHS), "search_page");
   check(search, {
-    "search page renders": (response) =>
-      response.status === 200 && response.body.includes("Tripdly"),
+    "search page renders": isHealthyStorefrontPage,
   });
   thinkTime();
 
@@ -294,6 +297,15 @@ function runLoadIteration(ctx, cars) {
     });
     thinkTime();
   }
+}
+
+function isHealthyStorefrontPage(response) {
+  return (
+    response.status === 200 &&
+    typeof response.body === "string" &&
+    response.body.includes("Tripdly") &&
+    !response.body.includes("Vehicles are temporarily unavailable")
+  );
 }
 
 function createRequestContext(runId, scope) {
