@@ -42,18 +42,32 @@ describe("parseSentryDsnOrigin & isValidSentryDsn", () => {
 });
 
 describe("sanitizeUrlWithoutQuery", () => {
-  it("strips query parameters and hashes from absolute and relative URLs", () => {
+  it("strips query parameters, fragments, and dynamic path segments from absolute and relative URLs", () => {
     expect(sanitizeUrlWithoutQuery("https://tripdly.com/bookings/guest?token=secret#top")).toBe(
       "https://tripdly.com/bookings/guest",
     );
     expect(sanitizeUrlWithoutQuery("/verify?code=123456#step-2")).toBe("/verify");
+    expect(sanitizeUrlWithoutQuery("https://tripdly.com/r/REF123?utm_source=x")).toBe(
+      "https://tripdly.com/r/:code",
+    );
+    expect(sanitizeUrlWithoutQuery("https://tripdly.com/cars/toyota-camry--0123456789abcdef")).toBe(
+      "https://tripdly.com/cars/:slug",
+    );
+    expect(sanitizeUrlWithoutQuery("/api/payments/status/pay_abc?attempt=1")).toBe(
+      "/api/payments/status/:id",
+    );
+    expect(
+      sanitizeUrlWithoutQuery(
+        "https://tripdly.com/bookings/550e8400-e29b-41d4-a716-446655440000?tab=receipt",
+      ),
+    ).toBe("https://tripdly.com/bookings/:id");
     expect(sanitizeUrlWithoutQuery("   ")).toBeUndefined();
     expect(sanitizeUrlWithoutQuery(undefined)).toBeUndefined();
   });
 });
 
 describe("sanitizeSentryEvent", () => {
-  it("removes user, breadcrumbs, cookies, bodies, query strings, and sensitive headers", () => {
+  it("removes user, breadcrumbs, cookies, bodies, query strings, dynamic URL segments, and sensitive headers", () => {
     const cleaned = sanitizeSentryEvent({
       event_id: "evt-1",
       message: "Boom",
@@ -61,7 +75,7 @@ describe("sanitizeSentryEvent", () => {
       breadcrumbs: [{ message: "clicked pay" }],
       request: {
         method: "POST",
-        url: "https://tripdly.com/bookings/guest?token=secret#frag",
+        url: "https://tripdly.com/bookings/550e8400-e29b-41d4-a716-446655440000?token=secret#frag",
         query_string: "token=secret",
         cookies: { session: "abc" },
         data: { phone: "+2348000000000" },
@@ -82,7 +96,7 @@ describe("sanitizeSentryEvent", () => {
     expect(cleaned).not.toHaveProperty("breadcrumbs");
     expect(cleaned?.request).toEqual({
       method: "POST",
-      url: "https://tripdly.com/bookings/guest",
+      url: "https://tripdly.com/bookings/:id",
       headers: {
         "x-request-id": "req-123",
         Accept: "application/json",

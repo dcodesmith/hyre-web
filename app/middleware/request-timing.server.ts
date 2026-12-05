@@ -1,13 +1,11 @@
+import { sanitizePathForLog } from "../observability/sentry-shared";
+
 const TIMING_SLOT_HEADER = "x-hyre-timing-slot";
 const TRACEPARENT_PATTERN = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i;
 const ALL_ZERO_TRACE_ID = "0".repeat(32);
 const ALL_ZERO_SPAN_ID = "0".repeat(16);
 
-const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CUID_SEGMENT = /^c[a-z0-9]{20,32}$/i;
-const PUBLIC_REF_SEGMENT = /^[0-9a-f]{16}$/i;
-const SLUG_WITH_PUBLIC_REF = /^[a-z0-9-]+--[0-9a-f]{16}$/i;
-const NUMERIC_SEGMENT = /^\d+$/;
+export { sanitizePathForLog };
 
 type TimingInterval = readonly [startMs: number, endMs: number];
 
@@ -136,59 +134,6 @@ export function extractTraceId(traceparent: string | null | undefined): string |
   }
 
   return traceId;
-}
-
-export function sanitizePathForLog(rawPath: string): string {
-  const pathname = rawPath.split("?", 1)[0] || "/";
-  if (pathname === "/") {
-    return "/";
-  }
-
-  const segments = pathname.split("/");
-  const lastIndex = segments.length - 1;
-
-  return segments
-    .map((rawSegment, index) => {
-      if (!rawSegment) {
-        return "";
-      }
-
-      const isSingleFetchData =
-        index === lastIndex &&
-        rawSegment.endsWith(".data") &&
-        rawSegment !== ".data" &&
-        rawSegment !== "_.data";
-      const segment = isSingleFetchData ? rawSegment.slice(0, -".data".length) : rawSegment;
-      const suffix = isSingleFetchData ? ".data" : "";
-
-      if (index === 2 && segments[1] === "r") {
-        return `:code${suffix}`;
-      }
-      if (index === 2 && segments[1] === "cars") {
-        return `:slug${suffix}`;
-      }
-      if (
-        index === 4 &&
-        segments[1] === "api" &&
-        segments[2] === "payments" &&
-        segments[3] === "status"
-      ) {
-        return `:id${suffix}`;
-      }
-      if (SLUG_WITH_PUBLIC_REF.test(segment)) {
-        return `:slug${suffix}`;
-      }
-      if (
-        UUID_SEGMENT.test(segment) ||
-        PUBLIC_REF_SEGMENT.test(segment) ||
-        CUID_SEGMENT.test(segment) ||
-        NUMERIC_SEGMENT.test(segment)
-      ) {
-        return `:id${suffix}`;
-      }
-      return rawSegment;
-    })
-    .join("/");
 }
 
 export function formatServerTiming(options: {

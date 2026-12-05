@@ -97,6 +97,48 @@ describe("sentry.server", () => {
 
     expect(disabled.enabled).toBe(false);
     expect(disabled.dsn).toBeUndefined();
+
+    const streamedHtml = new Response(new ReadableStream(), {
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+    const bufferedHtml = new Response("<html></html>", {
+      headers: { "content-type": "text/html; charset=utf-8", "content-length": "13" },
+    });
+    const jsonResponse = new Response(new ReadableStream(), {
+      headers: { "content-type": "application/json" },
+    });
+    const emptyResponse = new Response(null, { status: 204 });
+
+    expect(enabled.isStreamingResponse?.(streamedHtml, new Request("https://tripdly.com/"))).toBe(
+      true,
+    );
+    expect(
+      enabled.isStreamingResponse?.(bufferedHtml, new Request("https://tripdly.com/")),
+    ).toBeUndefined();
+    expect(
+      enabled.isStreamingResponse?.(jsonResponse, new Request("https://tripdly.com/")),
+    ).toBeUndefined();
+    expect(enabled.isStreamingResponse?.(emptyResponse, new Request("https://tripdly.com/"))).toBe(
+      false,
+    );
+  });
+
+  it("redacts sensitive path segments in http.pathname tag", () => {
+    for (const [rawPath, expectedPath] of [
+      ["/r/MYCODE", "/r/:code"],
+      ["/bookings/550e8400-e29b-41d4-a716-446655440000", "/bookings/:id"],
+      ["/api/payments/status/pay_123", "/api/payments/status/:id"],
+    ] as const) {
+      captureException.mockClear();
+      setTag.mockClear();
+
+      captureServerException(new Error("Boom"), {
+        request: new Request(`https://tripdly.com${rawPath}`),
+        event: "react-router.request-error",
+      });
+
+      expect(setTag).toHaveBeenCalledWith("http.pathname", expectedPath);
+    }
   });
 
   it("skips aborted requests and 4xx route responses while capturing 5xx errors with safe tags", () => {

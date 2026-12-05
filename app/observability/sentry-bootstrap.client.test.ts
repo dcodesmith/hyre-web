@@ -128,6 +128,77 @@ describe("sentry-bootstrap.client", () => {
       source: "root-error-boundary",
     });
   });
+
+  it("preserves queued errors and listeners when initSentryClient throws and retries on subsequent error", async () => {
+    const dom = createDomEnvironment();
+    let shouldThrow = true;
+    const initSentryClient = vi.fn(() => {
+      if (shouldThrow) {
+        throw new Error("init failed");
+      }
+    });
+    const captureLoadedClientError = vi.fn();
+
+    vi.doMock("./sentry.client", () => ({
+      initSentryClient,
+      captureLoadedClientError,
+    }));
+
+    const bootstrap = await import("./sentry-bootstrap.client");
+    bootstrap.installEarlyClientErrorCapture();
+
+    const firstError = new Error("first error");
+    dom.dispatch("error", { error: firstError, message: firstError.message });
+
+    await vi.waitFor(() => {
+      expect(initSentryClient).toHaveBeenCalledTimes(1);
+    });
+
+    expect(dom.removeEventListener).not.toHaveBeenCalled();
+
+    shouldThrow = false;
+    const secondRejection = new Error("second rejection");
+    dom.dispatch("unhandledrejection", { reason: secondRejection });
+
+    await vi.waitFor(() => {
+      expect(initSentryClient).toHaveBeenCalledTimes(2);
+    });
+
+    expect(initSentryClient).toHaveBeenLastCalledWith(
+      {
+        dsn: "https://public@o123.ingest.us.sentry.io/456",
+        environment: "production",
+        release: "v1.0.0",
+      },
+      [
+        {
+          error: firstError,
+          context: {
+            source: "window-error",
+            mechanism: {
+              handled: false,
+              type: "auto.browser.global_handlers.onerror",
+            },
+          },
+        },
+        {
+          error: secondRejection,
+          context: {
+            source: "unhandled-rejection",
+            mechanism: {
+              handled: false,
+              type: "auto.browser.global_handlers.onunhandledrejection",
+            },
+          },
+        },
+      ],
+    );
+    expect(dom.removeEventListener).toHaveBeenCalledWith("error", expect.any(Function));
+    expect(dom.removeEventListener).toHaveBeenCalledWith(
+      "unhandledrejection",
+      expect.any(Function),
+    );
+  });
 });
 
 describe("sentry.client captureLoadedClientError", () => {

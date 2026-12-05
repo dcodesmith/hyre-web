@@ -3,7 +3,12 @@ import type { CloudflareOptions } from "@sentry/cloudflare";
 import * as Sentry from "@sentry/cloudflare";
 import { isRouteErrorResponse } from "react-router";
 
-import { isValidSentryDsn, type PublicSentryConfig, sanitizeSentryEvent } from "./sentry-shared";
+import {
+  isValidSentryDsn,
+  type PublicSentryConfig,
+  sanitizePathForLog,
+  sanitizeSentryEvent,
+} from "./sentry-shared";
 
 export type ServerErrorEventName = "react-router.request-error" | "react-router.stream-error";
 
@@ -68,13 +73,25 @@ export function buildCloudflareSentryOptions(envObject: Env): CloudflareOptions 
       httpBodies: [],
       urlQueryParams: false,
     },
+    isStreamingResponse: (response) => {
+      if (!response.body) {
+        return false;
+      }
+
+      const contentType = response.headers.get("content-type") ?? "";
+      if (/^text\/html\b/i.test(contentType) && !response.headers.has("content-length")) {
+        return true;
+      }
+
+      return undefined;
+    },
     beforeSend: (event) => sanitizeSentryEvent(event),
   };
 }
 
 function safePathname(rawUrl: string): string {
   try {
-    return new URL(rawUrl).pathname;
+    return sanitizePathForLog(new URL(rawUrl).pathname);
   } catch {
     return "/";
   }

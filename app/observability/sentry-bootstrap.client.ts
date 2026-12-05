@@ -62,10 +62,6 @@ export function readClientSentryConfig(): PublicSentryConfig | null {
   }
 }
 
-function drainQueue(): QueuedClientError[] {
-  return queuedErrors.splice(0, queuedErrors.length);
-}
-
 function removeEarlyGlobalListeners(): void {
   if (typeof window === "undefined") {
     return;
@@ -94,7 +90,9 @@ function loadSentryClient(): Promise<void> {
 
   loadPromise = import("./sentry.client")
     .then((mod) => {
-      mod.initSentryClient(config, drainQueue());
+      const pending = [...queuedErrors];
+      mod.initSentryClient(config, pending);
+      queuedErrors.splice(0, pending.length);
       loadedCaptureFn = mod.captureLoadedClientError;
       removeEarlyGlobalListeners();
     })

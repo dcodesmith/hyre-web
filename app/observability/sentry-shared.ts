@@ -1,5 +1,10 @@
 const SENTRY_DSN_HOSTNAME_RE = /^(?:[a-z0-9-]+\.)?ingest(?:\.[a-z]{2})?\.sentry\.io$|^sentry\.io$/i;
 const SENTRY_DSN_PATHNAME_RE = /^\/\d+$/;
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CUID_SEGMENT = /^c[a-z0-9]{20,32}$/i;
+const PUBLIC_REF_SEGMENT = /^[0-9a-f]{16}$/i;
+const SLUG_WITH_PUBLIC_REF = /^[a-z0-9-]+--[0-9a-f]{16}$/i;
+const NUMERIC_SEGMENT = /^\d+$/;
 const SENSITIVE_HEADER_NAMES = new Set([
   "authorization",
   "cookie",
@@ -7,6 +12,60 @@ const SENSITIVE_HEADER_NAMES = new Set([
   "x-api-key",
   "x-edge-client-secret",
 ]);
+
+/** Redacts referral codes, car slugs, payment IDs, and dynamic identifier segments from request paths. */
+export function sanitizePathForLog(rawPath: string): string {
+  const pathname = rawPath.split("?", 1)[0] || "/";
+  if (pathname === "/") {
+    return "/";
+  }
+
+  const segments = pathname.split("/");
+  const lastIndex = segments.length - 1;
+
+  return segments
+    .map((rawSegment, index) => {
+      if (!rawSegment) {
+        return "";
+      }
+
+      const isSingleFetchData =
+        index === lastIndex &&
+        rawSegment.endsWith(".data") &&
+        rawSegment !== ".data" &&
+        rawSegment !== "_.data";
+      const segment = isSingleFetchData ? rawSegment.slice(0, -".data".length) : rawSegment;
+      const suffix = isSingleFetchData ? ".data" : "";
+
+      if (index === 2 && segments[1] === "r") {
+        return `:code${suffix}`;
+      }
+      if (index === 2 && segments[1] === "cars") {
+        return `:slug${suffix}`;
+      }
+      if (
+        index === 4 &&
+        segments[1] === "api" &&
+        segments[2] === "payments" &&
+        segments[3] === "status"
+      ) {
+        return `:id${suffix}`;
+      }
+      if (SLUG_WITH_PUBLIC_REF.test(segment)) {
+        return `:slug${suffix}`;
+      }
+      if (
+        UUID_SEGMENT.test(segment) ||
+        PUBLIC_REF_SEGMENT.test(segment) ||
+        CUID_SEGMENT.test(segment) ||
+        NUMERIC_SEGMENT.test(segment)
+      ) {
+        return `:id${suffix}`;
+      }
+      return rawSegment;
+    })
+    .join("/");
+}
 
 /** Extracts the exact HTTPS origin from a valid Sentry DSN, or undefined when invalid. */
 export function parseSentryDsnOrigin(dsn: string | undefined): string | undefined {
@@ -39,7 +98,7 @@ export function isValidSentryDsn(dsn: string | undefined): dsn is string {
   return parseSentryDsnOrigin(dsn) !== undefined;
 }
 
-/** Strips query parameters and URL fragments from an absolute or relative URL string. */
+/** Strips query parameters, URL fragments, and dynamic path segments from an absolute or relative URL string. */
 export function sanitizeUrlWithoutQuery(rawUrl: string | undefined): string | undefined {
   if (typeof rawUrl !== "string") {
     return undefined;
@@ -54,9 +113,10 @@ export function sanitizeUrlWithoutQuery(rawUrl: string | undefined): string | un
     const parsed = new URL(trimmed);
     parsed.search = "";
     parsed.hash = "";
+    parsed.pathname = sanitizePathForLog(parsed.pathname);
     return parsed.toString();
   } catch {
-    return trimmed.split(/[?#]/, 1)[0];
+    return sanitizePathForLog(trimmed.split(/[?#]/, 1)[0] || "/");
   }
 }
 
