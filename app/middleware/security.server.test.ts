@@ -138,6 +138,26 @@ describe("applyResponsePolicy", () => {
     expect(response.headers.get("server-timing")).toBe("app;dur=12.3");
   });
 
+  it("emits split API and total app Server-Timing entries when upstream calls ran", () => {
+    const response = applyResponsePolicy(
+      new Request("https://development.example/search"),
+      new Response("<html></html>", {
+        headers: { "content-type": "text/html" },
+      }),
+      {
+        environment: "development",
+        requestId: "request-123",
+        durationMs: 185.6,
+        apiDurationMs: 142.3,
+        apiCalls: 2,
+      },
+    );
+
+    expect(response.headers.get("server-timing")).toBe(
+      'api;dur=142.3;desc="2 calls", app;dur=185.6',
+    );
+  });
+
   it("allows each environment's exact R2 image host in img-src", () => {
     const developmentR2Host = "https://pub-7f459f6039f54e9b896f12bc832985f5.r2.dev";
     const productionR2Host = "https://assets.tripdly.com";
