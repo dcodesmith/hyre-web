@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "sentry-autofix-dispatcher",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/index.ts",
+  "kv_namespaces": [
+    {
+      "binding": "AUTOFIX_STATE",
+      "id": "54725acc777c49da84f009ac79660414"
+    }
+  ],
+  "vars": {
+    "ALLOWED_ENVIRONMENTS": "development,production",
+    "AUTOFIX_ENABLED": "true",
+    "CIRCUIT_BREAKER_MAX_ISSUES": "3",
+    "CIRCUIT_BREAKER_WINDOW_SECONDS": "300",
+    "DAILY_CAP_PER_REPO": "5",
+    "GROK_BUILD_DISPATCH_MODE": "webhook",
+    "SENTRY_ORG_SLUG": "tripdly-tech-limited",
+    "SENTRY_REGION_URL": "https://us.sentry.io"
+  },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  }
+}

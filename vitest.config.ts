@@ -6,6 +6,11 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["app/**/*.test.ts", "scripts/**/*.test.mjs"],
+    include: [
+      "app/**/*.test.ts",
+      "scripts/**/*.test.mjs",
+      "infra/**/*.test.ts",
+      ".github/scripts/**/*.test.mjs",
+    ],
   },
 });
