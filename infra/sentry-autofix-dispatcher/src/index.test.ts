@@ -299,6 +299,22 @@ describe("sentry-autofix-dispatcher", () => {
     expect(attempts[0].body).not.toContain("user@example.com");
   });
 
+  test("invokes fetchFn without binding this to internal deps object", async () => {
+    const kv = new MemoryKv();
+    function strictFetch(this: unknown): Promise<Response> {
+      if (this !== undefined) {
+        throw new TypeError("Illegal invocation: unexpected `this` binding");
+      }
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }
+    const handler = createHandler({ fetchFn: strictFetch as typeof fetch });
+    const env = createTestEnv(kv);
+    const res = await sendSignedWebhook(handler, makeIssuePayload(), env);
+    expect(res.status).toBe(200);
+    const saved = JSON.parse((await kv.get("attempt:hyre-web:7884509999")) ?? "{}");
+    expect(saved.status).toBe("dispatched");
+  });
+
   test("buildSafeAgentPrompt enforces PR metadata and mobile PR-only notice", () => {
     const prompt = buildSafeAgentPrompt(
       {

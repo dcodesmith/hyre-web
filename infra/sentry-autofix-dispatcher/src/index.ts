@@ -431,7 +431,8 @@ export async function evaluateAndReserve(
     return { allowed: false, reason: "daily_cap_reached", target, issue };
   }
 
-  if (await hasOpenGitHubFixPr(target, issue, env.GITHUB_TOKEN, deps.fetchFn)) {
+  const { fetchFn } = deps;
+  if (await hasOpenGitHubFixPr(target, issue, env.GITHUB_TOKEN, fetchFn)) {
     await kv.put(
       attemptKey,
       JSON.stringify({
@@ -577,12 +578,13 @@ async function dispatchToGrokBuild(
   }
 
   const totalAttempts = deps.retryDelaysMs.length + 1;
+  const { fetchFn, nowFn, sleepFn } = deps;
   let lastStatus = 0;
   let lastError = "";
 
   for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
     try {
-      const response = await deps.fetchFn(targetUrl, {
+      const response = await fetchFn(targetUrl, {
         method: "POST",
         headers,
         body,
@@ -597,7 +599,7 @@ async function dispatchToGrokBuild(
             status: "dispatched",
             httpStatus: response.status,
             attempts: attempt,
-            dispatchedAt: new Date(deps.nowFn()).toISOString(),
+            dispatchedAt: new Date(nowFn()).toISOString(),
           }),
           { expirationTtl: ATTEMPT_TTL_SECONDS },
         );
@@ -615,7 +617,7 @@ async function dispatchToGrokBuild(
       }
     }
 
-    await deps.sleepFn(deps.retryDelaysMs[attempt - 1]);
+    await sleepFn(deps.retryDelaysMs[attempt - 1]);
   }
 
   console.error(
@@ -641,8 +643,8 @@ async function dispatchToGrokBuild(
 
 /** Create testable Worker fetch handler with injectable clock/fetch/sleep. */
 export function createHandler(customDeps: HandlerDependencies = {}) {
-  const fetchFn = customDeps.fetchFn ?? fetch;
-  const nowFn = customDeps.nowFn ?? Date.now;
+  const fetchFn: typeof fetch = customDeps.fetchFn ?? ((input, init) => fetch(input, init));
+  const nowFn = customDeps.nowFn ?? (() => Date.now());
   const sleepFn =
     customDeps.sleepFn ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const retryDelaysMs = customDeps.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
