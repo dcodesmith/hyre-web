@@ -59,4 +59,43 @@ describe("hyre-web sentry-autofix-policy", () => {
       expect(result.eligible, `Expected ${sensitivePath} to be blocked`).toBe(false);
     }
   });
+
+  test("rejects deleted test files and unexecuted spec/tsx test paths", () => {
+    const deletedTest = evaluateAutofixPolicy({
+      isDraft: false,
+      branchName: "fix/sentry-hyre-web-42",
+      files: [
+        { path: "app/routes/search.tsx", additions: 5, deletions: 2, status: "M" },
+        { path: "app/routes/search.test.ts", additions: 0, deletions: 20, status: "D" },
+      ],
+    });
+    expect(deletedTest.eligible).toBe(false);
+    expect(deletedTest.reasons.join(" ")).toContain("test file");
+
+    for (const unexecutedPath of ["app/routes/search.test.tsx", "app/routes/search.spec.ts"]) {
+      const result = evaluateAutofixPolicy({
+        isDraft: false,
+        branchName: "fix/sentry-hyre-web-42",
+        files: [
+          { path: "app/routes/search.tsx", additions: 5, deletions: 2, status: "M" },
+          { path: unexecutedPath, additions: 15, deletions: 0, status: "A" },
+        ],
+      });
+      expect(result.eligible, `Expected ${unexecutedPath} to be rejected`).toBe(false);
+    }
+  });
+
+  test("blocks protected path renames represented via --no-renames delete+add", () => {
+    const result = evaluateAutofixPolicy({
+      isDraft: false,
+      branchName: "fix/sentry-hyre-web-42",
+      files: [
+        { path: "workers/app.ts", additions: 0, deletions: 40, status: "D" },
+        { path: "app/app.ts", additions: 40, deletions: 0, status: "A" },
+        { path: "app/app.test.ts", additions: 12, deletions: 0, status: "A" },
+      ],
+    });
+    expect(result.eligible).toBe(false);
+    expect(result.stats.blockedFiles).toEqual(["workers/app.ts"]);
+  });
 });

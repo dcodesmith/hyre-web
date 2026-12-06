@@ -14,9 +14,10 @@ When triggered by a Sentry alert for `dcodesmith/hyre-web`:
 
 ## 2. Context Gathering
 - Use read-only **Sentry MCP** (or Sentry API if MCP is unavailable) to fetch the full stack trace, breadcrumbs, release SHA, suspect commits, and any `trace_id` / `request_id` correlation tags. Preserve `trace_id` / `request_id` handling wherever touched.
+- If read-only **Grafana MCP** is connected and the Sentry stack trace + source code are not sufficient (for example, cross-service API/downstream failures), query Grafana Tempo/Loki using `otel.trace_id`. Skip Grafana when the root cause is already clear from Sentry and local code.
 
 ## 3. Minimal Root-Cause Fix & Regression Test
-- Reproduce the bug with a **failing test first** (`app/**/*.test.ts` / `*.test.tsx`), then apply the smallest root-cause fix so the test passes.
+- Reproduce the bug with a **failing test first** (`app/**/*.test.ts`), then apply the smallest root-cause fix so the test passes.
 - **No unrelated refactors.**
 - **No `as` type casts**, no `@ts-ignore`, and **no disabling or weakening** existing tests, Biome rules, Snyk rules, or security headers/guards.
 - If the root cause is ambiguous, cannot be reproduced reliably, or requires schema/external/infra changes, open a **Draft PR** explaining your investigation rather than guessing.

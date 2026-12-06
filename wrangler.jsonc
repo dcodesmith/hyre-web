@@ -41,6 +41,7 @@
         "APP_ORIGIN": "https://hyre-web-development.tripdly.workers.dev",
         "DEPLOYMENT_COMMIT": "local",
         "DEPLOYMENT_VERSION": "local",
+        "GRAFANA_TRACES_BASE_URL": "https://gallantcricket1373.grafana.net",
         "VALUE_FROM_CLOUDFLARE": "Hyre Web is running on Cloudflare"
       }
     },
@@ -51,6 +52,7 @@
         "APP_ORIGIN": "https://tripdly.com",
         "DEPLOYMENT_COMMIT": "local",
         "DEPLOYMENT_VERSION": "local",
+        "GRAFANA_TRACES_BASE_URL": "https://gallantcricket1373.grafana.net",
         "VALUE_FROM_CLOUDFLARE": "Hyre Web is running on Cloudflare"
       }
     }

@@ -120,6 +120,22 @@ function asCleanString(value: unknown, maxLen: number): string {
   return cleaned.replace(/\s+/g, " ").trim().slice(0, maxLen);
 }
 
+const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const BEARER_OR_JWT_PATTERN =
+  /\bBearer\s+[A-Za-z0-9\-._~+/]+=*|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/gi;
+const URL_QUERY_PATTERN = /(https?:\/\/[^\s?#]+)\?[^\s#]+/gi;
+
+function scrubFreeText(value: unknown, maxLen: number): string {
+  const cleaned = asCleanString(value, maxLen * 2);
+  if (!cleaned) return "";
+  return cleaned
+    .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]")
+    .replace(BEARER_OR_JWT_PATTERN, "[REDACTED_TOKEN]")
+    .replace(URL_QUERY_PATTERN, "$1?[REDACTED]")
+    .slice(0, maxLen)
+    .trim();
+}
+
 function sanitizeIdentifier(value: unknown, fallback: string): string {
   const raw = asCleanString(value, 64);
   const safe = raw.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -240,6 +256,20 @@ export async function signStandardWebhook(
   return `v1,${bytesToBase64(new Uint8Array(mac))}`;
 }
 
+function extractTagValue(event: Record<string, unknown> | null, expectedKey: string): string {
+  if (!event || !Array.isArray(event.tags)) return "";
+  const targetKey = expectedKey.toLowerCase();
+  for (const pair of event.tags) {
+    if (Array.isArray(pair) && pair.length >= 2) {
+      const tagKey = asCleanString(pair[0], 40).toLowerCase();
+      if (tagKey === targetKey) {
+        return asCleanString(pair[1], 64);
+      }
+    }
+  }
+  return "";
+}
+
 function extractTraceId(event: Record<string, unknown> | null): string {
   if (!event) return "";
   const contexts = asRecord(event.contexts);
@@ -268,26 +298,35 @@ export function extractSafeIssue(payload: unknown): SanitizedIssue | null {
   const data = asRecord(root.data);
   const issue = asRecord(data?.issue) ?? asRecord(root.issue);
   const event = asRecord(data?.event) ?? asRecord(root.event);
-  const project = asRecord(issue?.project) ?? asRecord(root.project);
+  const project = asRecord(issue?.project) ?? asRecord(event?.project) ?? asRecord(root.project);
 
-  const issueId = sanitizeIdentifier(issue?.id ?? root.issue_id, "");
-  const projectSlug = asCleanString(project?.slug ?? root.project_slug, 64).toLowerCase();
+  const issueId = sanitizeIdentifier(issue?.id ?? event?.issue_id ?? root.issue_id, "");
+  const projectSlug = asCleanString(
+    project?.slug ??
+      (typeof event?.project === "string" ? event.project : undefined) ??
+      root.project_slug,
+    64,
+  ).toLowerCase();
   if (!issueId || !projectSlug) {
     return null;
   }
 
   const shortId = sanitizeIdentifier(issue?.shortId ?? issue?.short_id ?? issueId, issueId);
-  const environment = asCleanString(
-    event?.environment ?? root.environment ?? "production",
-    32,
+  const environment = (
+    asCleanString(event?.environment, 32) ||
+    extractTagValue(event, "environment") ||
+    asCleanString(root.environment, 32) ||
+    "production"
   ).toLowerCase();
   const level = asCleanString(issue?.level ?? event?.level ?? "error", 16).toLowerCase();
   const status = asCleanString(issue?.status ?? "unresolved", 24).toLowerCase();
   const action = asCleanString(root.action, 24).toLowerCase();
-  const title = asCleanString(issue?.title ?? event?.title, 200);
-  const culprit = asCleanString(issue?.culprit ?? event?.culprit, 140);
+  const title = scrubFreeText(issue?.title ?? event?.title, 200);
+  const culprit = scrubFreeText(issue?.culprit ?? event?.culprit, 140);
   const release = asCleanString(event?.release ?? root.release, 120);
-  const issueUrl = sanitizeSentryUrl(issue?.web_url ?? issue?.permalink ?? root.url);
+  const issueUrl = sanitizeSentryUrl(
+    issue?.web_url ?? issue?.permalink ?? event?.web_url ?? root.url,
+  );
   const traceId = extractTraceId(event);
 
   return {
@@ -581,6 +620,8 @@ async function dispatchToGrokBuild(
   const { fetchFn, nowFn, sleepFn } = deps;
   let lastStatus = 0;
   let lastError = "";
+  let dispatchedStatus = 0;
+  let dispatchedAttempt = 0;
 
   for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
     try {
@@ -588,22 +629,14 @@ async function dispatchToGrokBuild(
         method: "POST",
         headers,
         body,
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(7_000),
       });
       lastStatus = response.status;
       if (response.ok) {
         await response.body?.cancel();
-        await kv.put(
-          attemptKey,
-          JSON.stringify({
-            status: "dispatched",
-            httpStatus: response.status,
-            attempts: attempt,
-            dispatchedAt: new Date(nowFn()).toISOString(),
-          }),
-          { expirationTtl: ATTEMPT_TTL_SECONDS },
-        );
-        return;
+        dispatchedStatus = response.status;
+        dispatchedAttempt = attempt;
+        break;
       }
       const errText = (await response.text()).slice(0, 300);
       lastError = `HTTP ${response.status}: ${errText}`;
@@ -618,6 +651,31 @@ async function dispatchToGrokBuild(
     }
 
     await sleepFn(deps.retryDelaysMs[attempt - 1]);
+  }
+
+  if (dispatchedAttempt > 0) {
+    try {
+      await kv.put(
+        attemptKey,
+        JSON.stringify({
+          status: "dispatched",
+          httpStatus: dispatchedStatus,
+          attempts: dispatchedAttempt,
+          dispatchedAt: new Date(nowFn()).toISOString(),
+        }),
+        { expirationTtl: ATTEMPT_TTL_SECONDS },
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "dispatch_status_write_failed",
+          projectSlug: target.projectSlug,
+          issueId: issue.issueId,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+    return;
   }
 
   console.error(
