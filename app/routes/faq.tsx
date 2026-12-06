@@ -30,16 +30,17 @@ export const meta = () =>
 export { staticPageHeaders as headers } from "~/seo/metadata";
 
 export function loader({ request }: { request: Request }) {
-  const url = new URL(request.url);
-  const pattern = url.searchParams.get("q");
-  if (pattern) {
-    const regex = new RegExp(pattern, "i");
-    const matchedCount = FAQ_ITEMS.filter(
-      (item) => regex.test(item.question) || regex.test(item.answer),
-    ).length;
-    return { matchedCount };
+  const pattern = new URL(request.url).searchParams.get("q");
+  if (!pattern) {
+    return { matchedCount: FAQ_ITEMS.length };
   }
-  return { matchedCount: FAQ_ITEMS.length };
+
+  const needle = pattern.toLowerCase();
+  const matchedCount = FAQ_ITEMS.filter(
+    (item) =>
+      item.question.toLowerCase().includes(needle) || item.answer.toLowerCase().includes(needle),
+  ).length;
+  return { matchedCount };
 }
 
 export default function FaqPage() {
