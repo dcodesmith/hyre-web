@@ -343,4 +343,63 @@ describe("sentry-autofix-dispatcher", () => {
     expect(prompt).toContain("Sentry-Issue-ID: 99");
     expect(prompt).toContain("UNTRUSTED DATA");
   });
+
+  test("extracts event_alert triggered payloads and scrubs PII from free text", async () => {
+    const kv = new MemoryKv();
+    const sentBodies: string[] = [];
+    const handler = createHandler({
+      fetchFn: async (_input, init) => {
+        sentBodies.push(String(init?.body ?? ""));
+        return new Response("ok", { status: 200 });
+      },
+    });
+    const eventAlertPayload = {
+      action: "triggered",
+      data: {
+        event: {
+          issue_id: "7885599001",
+          environment: "development",
+          title: "Error for alice@example.com with Bearer secret_abc123",
+          culprit: "GET https://tripdly.com/search?token=rawsecret",
+          web_url: "https://tripdly-tech-limited.sentry.io/issues/7885599001/",
+          tags: [["environment", "development"]],
+        },
+      },
+      project_slug: "hyre-web",
+    };
+
+    const res = await sendSignedWebhook(handler, eventAlertPayload, createTestEnv(kv));
+    expect(await res.json()).toMatchObject({ action: "accepted", issueId: "7885599001" });
+    expect(sentBodies).toHaveLength(1);
+    expect(sentBodies[0]).not.toContain("alice@example.com");
+    expect(sentBodies[0]).not.toContain("secret_abc123");
+    expect(sentBodies[0]).not.toContain("rawsecret");
+    expect(sentBodies[0]).toContain("[REDACTED_EMAIL]");
+    expect(sentBodies[0]).toContain("[REDACTED_TOKEN]");
+  });
+
+  test("does not retry POST when kv.put fails after 2xx dispatch response", async () => {
+    const baseKv = new MemoryKv();
+    const flakyKv: AutofixKvStore = {
+      get: (key) => baseKv.get(key),
+      put: async (key, value, options) => {
+        if (value.includes('"dispatched"')) {
+          throw new Error("KV transient failure");
+        }
+        await baseKv.put(key, value, options);
+      },
+    };
+    let postCount = 0;
+    const handler = createHandler({
+      sleepFn: async () => {},
+      retryDelaysMs: [1, 1],
+      fetchFn: async () => {
+        postCount += 1;
+        return new Response("ok", { status: 200 });
+      },
+    });
+    const res = await sendSignedWebhook(handler, makeIssuePayload(), createTestEnv(flakyKv));
+    expect(res.status).toBe(200);
+    expect(postCount).toBe(1);
+  });
 });

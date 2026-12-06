@@ -1,18 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { captureException, isInitialized, setTag, withScope } = vi.hoisted(() => ({
+const { captureException, isInitialized, setContext, setTag, withScope } = vi.hoisted(() => ({
   captureException: vi.fn(),
   isInitialized: vi.fn(() => true),
+  setContext: vi.fn(),
   setTag: vi.fn(),
-  withScope: vi.fn((callback: (scope: { setTag: typeof setTag }) => void) => {
-    callback({ setTag });
-  }),
+  withScope: vi.fn(
+    (callback: (scope: { setContext: typeof setContext; setTag: typeof setTag }) => void) => {
+      callback({ setContext, setTag });
+    },
+  ),
 }));
 
 vi.mock("cloudflare:workers", () => ({
   env: {
     APP_ENV: "production",
     DEPLOYMENT_VERSION: "v1.2.3",
+    GRAFANA_TRACES_BASE_URL: "https://gallantcricket1373.grafana.net",
     SENTRY_DSN: "https://publicKey@o123456.ingest.sentry.io/987654",
   },
 }));
@@ -25,9 +29,11 @@ vi.mock("@sentry/cloudflare", () => ({
 
 import {
   buildCloudflareSentryOptions,
+  buildGrafanaTraceUrl,
   captureServerException,
   getPublicSentryConfig,
   getPublicSentryConfigFromWorkerEnv,
+  readGrafanaTracesBaseUrl,
   readSentryDsn,
 } from "./sentry.server";
 
@@ -191,5 +197,40 @@ describe("sentry.server", () => {
     expect(setTag).toHaveBeenCalledWith("http.pathname", "/bookings/guest");
     expect(setTag).toHaveBeenCalledWith("request.id", "req-abc");
     expect(setTag).toHaveBeenCalledWith("otel.trace_id", "4bf92f3577b34da6a3ce929d0e0e4736");
+    expect(setContext).toHaveBeenCalledWith("grafana", {
+      "View trace": expect.stringContaining("https://gallantcricket1373.grafana.net/explore?"),
+    });
+  });
+
+  it("validates GRAFANA_TRACES_BASE_URL and builds HTTPS Tempo explore URLs", () => {
+    expect(
+      readGrafanaTracesBaseUrl({
+        GRAFANA_TRACES_BASE_URL: "https://gallantcricket1373.grafana.net/explore",
+      }),
+    ).toBe("https://gallantcricket1373.grafana.net");
+    expect(
+      readGrafanaTracesBaseUrl({
+        GRAFANA_TRACES_BASE_URL: "http://gallantcricket1373.grafana.net",
+      }),
+    ).toBeUndefined();
+
+    const url = buildGrafanaTraceUrl(
+      "4bf92f3577b34da6a3ce929d0e0e4736",
+      "https://gallantcricket1373.grafana.net",
+      1_700_000_000_000,
+    );
+    expect(url).toBeDefined();
+    const parsed = new URL(url ?? "");
+    expect(parsed.origin).toBe("https://gallantcricket1373.grafana.net");
+    expect(parsed.pathname).toBe("/explore");
+    expect(JSON.parse(parsed.searchParams.get("panes") ?? "")).toMatchObject({
+      trc: {
+        datasource: "grafanacloud-traces",
+        queries: [{ query: "4bf92f3577b34da6a3ce929d0e0e4736", queryType: "traceql" }],
+      },
+    });
+    expect(buildGrafanaTraceUrl("not-a-trace", "https://gallantcricket1373.grafana.net")).toBe(
+      undefined,
+    );
   });
 });

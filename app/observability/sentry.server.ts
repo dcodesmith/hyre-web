@@ -12,6 +12,64 @@ import {
 
 export type ServerErrorEventName = "react-router.request-error" | "react-router.stream-error";
 
+export function readGrafanaTracesBaseUrl(envObject: unknown): string | undefined {
+  if (
+    typeof envObject !== "object" ||
+    envObject === null ||
+    !("GRAFANA_TRACES_BASE_URL" in envObject)
+  ) {
+    return undefined;
+  }
+
+  const raw = (envObject as { GRAFANA_TRACES_BASE_URL?: unknown }).GRAFANA_TRACES_BASE_URL;
+  if (typeof raw !== "string") {
+    return undefined;
+  }
+
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === "https:" ? parsed.origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildGrafanaTraceUrl(
+  traceId: string,
+  baseUrl: string | undefined,
+  occurredAtMs: number = Date.now(),
+): string | undefined {
+  if (!baseUrl || !/^[0-9a-f]{32}$/i.test(traceId) || /^0{32}$/.test(traceId)) {
+    return undefined;
+  }
+
+  try {
+    const origin = new URL(baseUrl);
+    if (origin.protocol !== "https:") {
+      return undefined;
+    }
+
+    const datasource = { uid: "grafanacloud-traces", type: "tempo" };
+    const panes = JSON.stringify({
+      trc: {
+        datasource: datasource.uid,
+        queries: [{ datasource, query: traceId.toLowerCase(), queryType: "traceql", refId: "A" }],
+        range: {
+          from: String(occurredAtMs - 60 * 60 * 1000),
+          to: String(occurredAtMs + 15 * 60 * 1000),
+        },
+      },
+    });
+    const url = new URL("/explore", origin.origin);
+    url.searchParams.set("panes", panes);
+    url.searchParams.set("schemaVersion", "1");
+    url.searchParams.set("orgId", "1");
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function readSentryDsn(envObject: unknown): string | undefined {
   if (typeof envObject !== "object" || envObject === null || !("SENTRY_DSN" in envObject)) {
     return undefined;
@@ -129,6 +187,10 @@ export function captureServerException(
     }
     if (context.traceId) {
       scope.setTag("otel.trace_id", context.traceId);
+      const grafanaUrl = buildGrafanaTraceUrl(context.traceId, readGrafanaTracesBaseUrl(workerEnv));
+      if (grafanaUrl) {
+        scope.setContext("grafana", { "View trace": grafanaUrl });
+      }
     }
 
     Sentry.captureException(error);
