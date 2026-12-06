@@ -29,6 +29,19 @@ export const meta = () =>
 
 export { staticPageHeaders as headers } from "~/seo/metadata";
 
+export function loader({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const pattern = url.searchParams.get("q");
+  if (pattern) {
+    const regex = new RegExp(pattern, "i");
+    const matchedCount = FAQ_ITEMS.filter(
+      (item) => regex.test(item.question) || regex.test(item.answer),
+    ).length;
+    return { matchedCount };
+  }
+  return { matchedCount: FAQ_ITEMS.length };
+}
+
 export default function FaqPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const normalizedQuery = searchQuery.trim().toLowerCase();
