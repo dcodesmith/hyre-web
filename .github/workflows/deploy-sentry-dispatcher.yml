@@ -1,0 +1,44 @@
+name: Deploy Sentry Dispatcher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/sentry-autofix-dispatcher/**
+      - .github/workflows/deploy-sentry-dispatcher.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-sentry-dispatcher
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy sentry-autofix-dispatcher Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          version: 10.20.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run infra/sentry-autofix-dispatcher/src/index.test.ts
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler deploy -c infra/sentry-autofix-dispatcher/wrangler.jsonc
