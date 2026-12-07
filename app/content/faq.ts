@@ -111,7 +111,7 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
       {
         question: "What happens if my flight into Lagos is delayed?",
         answer:
-          "When you enter your flight number, Tripdly automatically monitors your live flight status. If your arrival shifts, your pickup schedule adjusts automatically so your driver meets you after landing — with a 40-minute post-landing pickup buffer built in.",
+          "When you enter your flight number, Tripdly uses automatic live flight tracking to monitor your arrival status. If your flight is delayed, your pickup schedule adjusts automatically so your driver meets you after landing — with a 40-minute post-landing pickup buffer built in.",
       },
       {
         question: "Which Lagos airport terminals do you serve?",

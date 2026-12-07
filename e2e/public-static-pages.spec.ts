@@ -75,7 +75,9 @@ test("filters FAQ questions and exposes an empty state", async ({ page }) => {
   await search.fill("flight tracking");
   await expect(search).toHaveValue("flight tracking");
   await expect(page.getByRole("heading", { name: "Airport Transfers" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "How does flight tracking work?" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "What happens if my flight into Lagos is delayed?" }),
+  ).toBeVisible();
 
   await search.fill("no matching tripdly question");
   await expect(page.getByText("No questions found matching your search.")).toBeVisible();
