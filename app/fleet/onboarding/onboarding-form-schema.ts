@@ -13,19 +13,99 @@ const SELFIE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const optionalDocumentSchema = z.file().optional();
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const MIN_VERIFICATION_AGE_YEARS = 18;
+export const MAX_VERIFICATION_AGE_YEARS = 120;
+
+export function parseIsoCalendarDate(
+  value: string,
+): { readonly year: number; readonly month: number; readonly day: number } | null {
+  if (!ISO_DATE_PATTERN.test(value)) {
+    return null;
+  }
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+export function getDateOfBirthBounds(now = new Date()) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const day = now.getUTCDate();
+  const maxYear = year - MIN_VERIFICATION_AGE_YEARS;
+  const maxDay = Math.min(day, new Date(Date.UTC(maxYear, month + 1, 0)).getUTCDate());
+  return {
+    minDate: new Date(year - MAX_VERIFICATION_AGE_YEARS, 0, 1),
+    maxDate: new Date(maxYear, month, maxDay),
+  };
+}
+
+function ageInUtcYears(
+  birthDate: { readonly year: number; readonly month: number; readonly day: number },
+  now = new Date(),
+) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1;
+  const day = now.getUTCDate();
+  let age = year - birthDate.year;
+  if (month < birthDate.month || (month === birthDate.month && day < birthDate.day)) {
+    age -= 1;
+  }
+  return age;
+}
+
 const ninSchema = z
   .string({ error: "NIN is required" })
   .trim()
   .regex(/^\d{11}$/, "NIN must contain exactly 11 digits");
 
+const dateOfBirthSchema = z
+  .string({ error: "Date of birth is required" })
+  .trim()
+  .min(1, "Date of birth is required")
+  .regex(ISO_DATE_PATTERN, "Enter a valid date of birth")
+  .superRefine((value, context) => {
+    const parsed = parseIsoCalendarDate(value);
+    if (!parsed) {
+      context.addIssue({
+        code: "custom",
+        message: "Enter a valid date of birth",
+      });
+      return;
+    }
+    const age = ageInUtcYears(parsed);
+    if (age < 0 || age > MAX_VERIFICATION_AGE_YEARS) {
+      context.addIssue({
+        code: "custom",
+        message: "Enter a valid date of birth",
+      });
+      return;
+    }
+    if (age < MIN_VERIFICATION_AGE_YEARS) {
+      context.addIssue({
+        code: "custom",
+        message: `You must be at least ${MIN_VERIFICATION_AGE_YEARS} years old`,
+      });
+    }
+  });
+
 export const onboardingIdentityFormSchema = z.discriminatedUnion("accountType", [
   z.object({
     accountType: z.literal("INDIVIDUAL"),
     nin: ninSchema,
+    dateOfBirth: dateOfBirthSchema,
   }),
   z.object({
     accountType: z.literal("BUSINESS"),
     nin: ninSchema,
+    dateOfBirth: dateOfBirthSchema,
     businessName: z
       .string({ error: "Business name is required" })
       .trim()

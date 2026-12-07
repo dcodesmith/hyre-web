@@ -9,6 +9,7 @@ const accountFieldErrorsSchema = z.array(
     field: z.enum([
       "accountType",
       "nin",
+      "dateOfBirth",
       "isOwnerDriver",
       "bankName",
       "bankCode",
@@ -30,7 +31,16 @@ type AccountReplyOptions = {
   formErrors?: string[];
 };
 
-function apiFieldErrorReply(error: ApiRequestError): AccountReplyOptions | undefined {
+function dateOfBirthMismatchMessage(accountType: AccountType) {
+  return accountType === "BUSINESS"
+    ? "Check that this matches the representative's NIN record."
+    : "Check that this matches your NIN record.";
+}
+
+function apiFieldErrorReply(
+  error: ApiRequestError,
+  accountType: AccountType,
+): AccountReplyOptions | undefined {
   const parsedErrors = accountFieldErrorsSchema.safeParse(error.problem.errors);
   if (!parsedErrors.success || parsedErrors.data.length === 0) {
     return undefined;
@@ -46,6 +56,13 @@ function apiFieldErrorReply(error: ApiRequestError): AccountReplyOptions | undef
       fieldErrors[field] = [issue.message];
     }
   }
+  if (
+    error.problem.errorCode === "ACCOUNT_NIN_NOT_VERIFIED" &&
+    fieldErrors.nin &&
+    !fieldErrors.dateOfBirth
+  ) {
+    fieldErrors.dateOfBirth = [dateOfBirthMismatchMessage(accountType)];
+  }
   return { fieldErrors };
 }
 
@@ -57,7 +74,8 @@ function knownAccountErrorReply(
     case "ACCOUNT_NIN_NOT_VERIFIED":
       return {
         fieldErrors: {
-          nin: ["We couldn't verify this NIN. Check the number and try again."],
+          nin: ["We couldn't verify this NIN and date of birth. Check both details and try again."],
+          dateOfBirth: [dateOfBirthMismatchMessage(accountType)],
         },
       };
     case "ACCOUNT_CAC_NOT_VERIFIED":
@@ -70,12 +88,15 @@ function knownAccountErrorReply(
       return accountType === "INDIVIDUAL"
         ? {
             fieldErrors: {
-              nin: ["We couldn't verify this NIN. Check the number and try again."],
+              nin: [
+                "We couldn't verify this NIN and date of birth. Check both details and try again.",
+              ],
+              dateOfBirth: [dateOfBirthMismatchMessage(accountType)],
             },
           }
         : {
             formErrors: [
-              "We couldn't verify the representative's NIN or CAC details. Check them and try again.",
+              "We couldn't verify the representative's NIN, date of birth, or CAC details. Check them and try again.",
             ],
           };
     case "BANK_ACCOUNT_UNRESOLVED":
@@ -152,7 +173,7 @@ export function accountErrorReply(error: unknown, accountType: AccountType): Acc
     return { formErrors: [RETRY_MESSAGE] };
   }
 
-  const fieldReply = apiFieldErrorReply(error);
+  const fieldReply = apiFieldErrorReply(error, accountType);
   if (fieldReply) {
     return fieldReply;
   }

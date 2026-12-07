@@ -85,6 +85,7 @@ const INVALID_OTP_MESSAGE = firstIssue(onboardingPhoneCheckFormSchema, {
 const INVALID_NIN_MESSAGE = firstIssue(onboardingIdentityFormSchema, {
   accountType: "INDIVIDUAL",
   nin: "123",
+  dateOfBirth: "1990-01-01",
 });
 const INVALID_UUID_MESSAGE = firstIssue(z.uuid(), "not-a-uuid");
 const SELECT_BANK_MESSAGE = firstIssue(onboardingPayoutFormSchema, {
@@ -155,6 +156,7 @@ const validIdentityFields = {
   idempotencyKey: IDEMPOTENCY_KEY,
   accountType: "INDIVIDUAL",
   nin: "12345678901",
+  dateOfBirth: "1990-01-01",
 } as const;
 
 const validPayoutFields = {
@@ -321,7 +323,7 @@ describe("fleet-owner onboarding route", () => {
     expect(verifyFleetOwnerIdentity).toHaveBeenCalledWith({
       request,
       idempotencyKey: IDEMPOTENCY_KEY,
-      body: { accountType: "INDIVIDUAL", nin: "12345678901" },
+      body: { accountType: "INDIVIDUAL", nin: "12345678901", dateOfBirth: "1990-01-01" },
     });
     expectRedirect(result, "/fleet-owner/onboarding");
   });
@@ -342,6 +344,7 @@ describe("fleet-owner onboarding route", () => {
       body: {
         accountType: "BUSINESS",
         nin: "12345678901",
+        dateOfBirth: "1990-01-01",
         businessName: "Hyre Mobility Limited",
         registrationNumber: "RC123456",
         registrationType: "RC",
@@ -687,7 +690,8 @@ describe("fleet-owner onboarding route", () => {
             {
               field: "nin",
               code: "NOT_VERIFIED",
-              message: "We couldn't verify this NIN. Check the number and try again.",
+              message:
+                "We couldn't verify this NIN and date of birth. Check both details and try again.",
             },
           ],
         },
@@ -702,7 +706,10 @@ describe("fleet-owner onboarding route", () => {
         revalidate: false,
         submission: expect.objectContaining({
           error: {
-            nin: ["We couldn't verify this NIN. Check the number and try again."],
+            nin: [
+              "We couldn't verify this NIN and date of birth. Check both details and try again.",
+            ],
+            dateOfBirth: ["Check that this matches your NIN record."],
           },
         }),
       },

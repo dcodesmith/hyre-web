@@ -80,10 +80,11 @@ export function verifyFleetOwnerIdentity({
   readonly request: Request;
   readonly idempotencyKey: string;
   readonly body:
-    | { readonly accountType: "INDIVIDUAL"; readonly nin: string }
+    | { readonly accountType: "INDIVIDUAL"; readonly nin: string; readonly dateOfBirth: string }
     | {
         readonly accountType: "BUSINESS";
         readonly nin: string;
+        readonly dateOfBirth: string;
         readonly businessName: string;
         readonly registrationNumber: string;
         readonly registrationType: "RC" | "BN" | "IT" | "LP" | "LLP";

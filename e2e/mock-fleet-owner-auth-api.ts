@@ -917,7 +917,20 @@ async function handleStagedOnboardingRequest(
       writeJson(response, 200, { status: "VERIFIED", phoneNumber: staged.phone.number });
       return true;
     case "POST /api/fleet-owner/onboarding/identity-verifications": {
-      const body = (await readJson(request)) as { accountType?: "INDIVIDUAL" | "BUSINESS" };
+      const body = (await readJson(request)) as {
+        accountType?: "INDIVIDUAL" | "BUSINESS";
+        dateOfBirth?: string;
+      };
+      if (!body.dateOfBirth || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth)) {
+        writeJson(response, 400, {
+          type: "VALIDATION_ERROR",
+          title: "Validation Error",
+          status: 400,
+          detail: "Date of birth is required",
+          errors: [{ field: "dateOfBirth", message: "Date of birth is required" }],
+        });
+        return true;
+      }
       staged.accountType = body.accountType ?? "INDIVIDUAL";
       staged.identity = {
         status: "SUCCEEDED",
