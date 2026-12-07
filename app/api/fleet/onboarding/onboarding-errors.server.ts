@@ -162,6 +162,12 @@ export function accountErrorReply(error: unknown, accountType: AccountType): Acc
     return knownReply;
   }
 
+  if (error.status === HTTP_STATUS.TOO_MANY_REQUESTS) {
+    return {
+      formErrors: ["Too many verification attempts. Please try again later."],
+    };
+  }
+
   if (error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
     return {
       formErrors: ["We couldn't verify these details. Check them and try again."],

@@ -52,7 +52,7 @@ const underReviewOnboarding = {
   },
   bank: {
     bankName: "GTBank",
-    accountName: "JOHN DOE",
+    accountName: null,
     accountNumber: "******6789",
     verified: false,
   },
@@ -112,7 +112,7 @@ describe("fleet-owner onboarding API schemas", () => {
       isOwnerDriver: false,
       phone: { number: "**********5678", verified: true },
       identity: { status: "REVIEW_REQUIRED", legalName: "JOHN MIDDLE DOE", businessName: null },
-      bank: { accountNumber: "******6789", verified: false },
+      bank: { accountName: null, accountNumber: "******6789", verified: false },
       documents: { driversLicense: null, lasdri: null },
       requiredActions: [],
       steps: {
@@ -207,14 +207,14 @@ describe("fleet-owner onboarding API schemas", () => {
         status: "REVIEW_REQUIRED",
         bank: {
           bankName: "GTBank",
-          accountName: "JOHN DOE",
+          accountName: null,
           accountNumber: "******6789",
           nameMatch: "REVIEW_REQUIRED",
         },
       }),
     ).toMatchObject({
       status: "REVIEW_REQUIRED",
-      bank: { accountNumber: "******6789", nameMatch: "REVIEW_REQUIRED" },
+      bank: { accountName: null, accountNumber: "******6789", nameMatch: "REVIEW_REQUIRED" },
     });
     expect(
       fleetOwnerDrivingCredentialsSchema.parse({
@@ -260,7 +260,7 @@ describe("fleet-owner onboarding API schemas", () => {
         businessName: "HYRE MOBILITY LTD",
         bank: {
           bankName: "GTBank",
-          accountName: "HYRE MOBILITY LIMITED",
+          accountName: null,
           accountNumber: "******6789",
           nameMatch: "REVIEW_REQUIRED",
         },
@@ -270,6 +270,7 @@ describe("fleet-owner onboarding API schemas", () => {
       accountType: "BUSINESS",
       isOwnerDriver: true,
       businessName: "HYRE MOBILITY LTD",
+      bank: { accountName: null, nameMatch: "REVIEW_REQUIRED" },
     });
     expect(
       fleetOwnerAccountVerificationSchema.safeParse({
