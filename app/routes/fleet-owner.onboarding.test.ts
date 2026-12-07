@@ -709,6 +709,7 @@ describe("fleet-owner onboarding route", () => {
             nin: [
               "We couldn't verify this NIN and date of birth. Check both details and try again.",
             ],
+            dateOfBirth: ["Check that this matches your NIN record."],
           },
         }),
       },

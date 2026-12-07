@@ -15,11 +15,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui
 import { Input } from "~/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import { OnboardingLicenseUploadField } from "./onboarding-driving-fields";
-import {
-  MAX_VERIFICATION_AGE_YEARS,
-  MIN_VERIFICATION_AGE_YEARS,
-  parseIsoCalendarDate,
-} from "./onboarding-form-schema";
+import { getDateOfBirthBounds, parseIsoCalendarDate } from "./onboarding-form-schema";
 
 const selectClassName =
   "h-10 w-full min-w-0 rounded-sm border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30";
@@ -116,18 +112,6 @@ function formatDisplayDateOfBirth(date: Date): string {
   });
 }
 
-function getDateOfBirthBounds(now = new Date()) {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const day = now.getDate();
-  const maxYear = year - MIN_VERIFICATION_AGE_YEARS;
-  const maxDay = Math.min(day, new Date(maxYear, month + 1, 0).getDate());
-  return {
-    minDate: new Date(year - MAX_VERIFICATION_AGE_YEARS, 0, 1),
-    maxDate: new Date(maxYear, month, maxDay),
-  };
-}
-
 export function DateOfBirthField({
   field,
   accountType,
@@ -158,7 +142,15 @@ export function DateOfBirthField({
         Date of birth
       </FieldLabel>
       <input type="hidden" name={field.name} value={rawValue} />
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover
+        open={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) {
+            control.blur();
+          }
+        }}
+      >
         <PopoverTrigger asChild>
           <OutlineDateTrigger
             triggerId={field.id}
@@ -170,7 +162,6 @@ export function DateOfBirthField({
             aria-labelledby={labelId}
             aria-invalid={field.errors ? true : undefined}
             aria-describedby={field.errors ? field.errorId : descriptionId}
-            onBlur={control.blur}
           />
         </PopoverTrigger>
         <PopoverContent

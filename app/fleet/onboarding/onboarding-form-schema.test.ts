@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getDateOfBirthBounds,
   onboardingDriverLicenseReplacementFormSchema,
   onboardingDrivingFormSchema,
   onboardingIdentityFormSchema,
@@ -53,6 +54,54 @@ function drivingFieldIssue(input: unknown, field: string) {
 }
 
 describe("onboarding form schemas", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("enforces exact UTC age cutoffs aligned with the calendar bounds", () => {
+    const now = new Date("2026-06-15T00:30:00Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+
+    const bounds = getDateOfBirthBounds(now);
+    const toIso = (date: Date) =>
+      `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+    expect(toIso(bounds.maxDate)).toBe("2008-06-15");
+    expect(toIso(bounds.minDate)).toBe("1906-01-01");
+
+    expect(
+      onboardingIdentityFormSchema.safeParse({
+        ...individualIdentity,
+        dateOfBirth: "2008-06-15",
+      }).success,
+    ).toBe(true);
+    expect(
+      onboardingIdentityFormSchema.safeParse({
+        ...individualIdentity,
+        dateOfBirth: "2008-06-16",
+      }).success,
+    ).toBe(false);
+    expect(
+      onboardingIdentityFormSchema.safeParse({
+        ...individualIdentity,
+        dateOfBirth: "1906-01-01",
+      }).success,
+    ).toBe(true);
+    expect(
+      onboardingIdentityFormSchema.safeParse({
+        ...individualIdentity,
+        dateOfBirth: "1905-06-16",
+      }).success,
+    ).toBe(true);
+    expect(
+      onboardingIdentityFormSchema.safeParse({
+        ...individualIdentity,
+        dateOfBirth: "1905-06-15",
+      }).success,
+    ).toBe(false);
+  });
+
   it("accepts E.164 phone numbers and rejects local formats", () => {
     expect(onboardingPhoneFormSchema.parse({ phoneNumber: "+2348012345678" })).toEqual({
       phoneNumber: "+2348012345678",

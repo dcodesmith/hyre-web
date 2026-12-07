@@ -35,6 +35,18 @@ export function parseIsoCalendarDate(
   return { year, month, day };
 }
 
+export function getDateOfBirthBounds(now = new Date()) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const day = now.getUTCDate();
+  const maxYear = year - MIN_VERIFICATION_AGE_YEARS;
+  const maxDay = Math.min(day, new Date(Date.UTC(maxYear, month + 1, 0)).getUTCDate());
+  return {
+    minDate: new Date(year - MAX_VERIFICATION_AGE_YEARS, 0, 1),
+    maxDate: new Date(maxYear, month, maxDay),
+  };
+}
+
 function ageInUtcYears(
   birthDate: { readonly year: number; readonly month: number; readonly day: number },
   now = new Date(),

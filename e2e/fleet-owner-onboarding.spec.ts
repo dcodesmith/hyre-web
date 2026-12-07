@@ -2,6 +2,19 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 import { startMockFleetOwnerAuthApi, stopMockFleetOwnerAuthApi } from "./mock-fleet-owner-auth-api";
 
+async function chooseDateOfBirth(page: Page, dayLabel: string, expectedText: string) {
+  const trigger = page.getByRole("button", { name: "Date of birth" });
+  const dayButton = page.getByRole("button", { name: dayLabel });
+
+  await trigger.scrollIntoViewIfNeeded();
+  await expect(async () => {
+    await trigger.click();
+    await expect(dayButton).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await dayButton.click();
+  await expect(trigger).toContainText(expectedText);
+}
+
 async function choosePayoutBank(page: Page, name: string) {
   const bank = page.getByRole("combobox", { name: "Bank" });
   const option = page.getByRole("option", { name, exact: true });
@@ -63,9 +76,7 @@ test("completes staged fleet-owner onboarding through phone, identity, payout, d
     await expect(page.getByRole("heading", { name: "Select account type" })).toBeVisible();
 
     await page.getByLabel("National Identification Number").fill("12345678901");
-    await page.getByRole("button", { name: "Date of birth" }).click();
-    await page.getByRole("button", { name: "Monday, January 1st, 1990" }).click();
-    await expect(page.getByRole("button", { name: "Date of birth" })).toContainText("1 Jan 1990");
+    await chooseDateOfBirth(page, "Monday, January 1st, 1990", "1 Jan 1990");
     await page.getByRole("button", { name: "Verify Identity" }).click();
     await expect(page.getByText("Identity verified")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Set payout account" })).toBeVisible();
