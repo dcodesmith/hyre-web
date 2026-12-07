@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "~/api/http-status";
 import { parseSentryDsnOrigin } from "~/observability/sentry-shared";
+import { resolveMarkdownCanonicalPath } from "~/seo/agent-discovery";
 import { CONTENT_SIGNAL_VALUE } from "~/seo/robots";
 import { formatServerTiming } from "./request-timing.server";
 
@@ -194,10 +195,20 @@ export function applyResponsePolicy(
     headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   } else {
     headers.delete("X-Robots-Tag");
-    headers.set("Content-Signal", CONTENT_SIGNAL_VALUE);
-    if (!headers.has("Link")) {
-      headers.set("Link", '</.well-known/api-catalog>; rel="api-catalog"');
+    if (!hasSensitiveState) {
+      headers.set("Content-Signal", CONTENT_SIGNAL_VALUE);
+      if (!headers.has("Link")) {
+        headers.set("Link", '</.well-known/api-catalog>; rel="api-catalog"');
+      }
     }
+  }
+
+  if (
+    request.method.toUpperCase() === "GET" &&
+    !url.pathname.endsWith(".md") &&
+    resolveMarkdownCanonicalPath(url.pathname) !== null
+  ) {
+    appendVaryHeader(headers, "Accept");
   }
 
   if (hasSensitiveState) {
@@ -226,6 +237,25 @@ export function applyResponsePolicy(
     statusText: response.statusText,
     headers,
   });
+}
+
+function appendVaryHeader(headers: Headers, value: string) {
+  const existing = headers.get("vary");
+  if (!existing) {
+    headers.set("Vary", value);
+    return;
+  }
+
+  const normalizedTarget = value.toLowerCase();
+  const entries = existing
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (entries.some((entry) => entry.toLowerCase() === normalizedTarget)) {
+    return;
+  }
+
+  headers.set("Vary", [...entries, value].join(", "));
 }
 
 function getOrCreateRequestId(value: string | null) {

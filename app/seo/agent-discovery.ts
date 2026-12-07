@@ -91,8 +91,21 @@ export function buildLlmsTxt(origin: string, apiOrigin: string): string {
 - [API Catalog (RFC 9727)](${site}/.well-known/api-catalog): Linkset pointing to Tripdly's OpenAPI description.
 - [XML Sitemap](${site}/sitemap.xml): Canonical indexable URLs including live public vehicle pages.
 
-> Note for AI agents: Use \`GET ${api}/api/cars/search\` for live availability and \`POST ${api}/api/bookings/pricing-preview\` for authoritative NGN totals, then hand customers off to \`${site}/cars/{carSlug}\` to complete checkout and payment in the browser.
+> Note for AI agents: Use \`GET ${api}/api/cars/search\` for live availability and \`POST ${api}/api/bookings/pricing-preview\` for authoritative NGN totals, then hand customers off to \`${site}/cars/{slug}--{publicRef}\` to complete checkout and payment in the browser.
 `;
+}
+
+function parseAcceptQuality(params: readonly string[]): number {
+  for (const param of params) {
+    const [key, val] = param.trim().split("=");
+    if (key === "q" && val !== undefined) {
+      const parsed = Number.parseFloat(val);
+      if (!Number.isNaN(parsed)) {
+        return Math.min(1, Math.max(0, parsed));
+      }
+    }
+  }
+  return 1;
 }
 
 export function prefersMarkdown(request: Request): boolean {
@@ -105,33 +118,27 @@ export function prefersMarkdown(request: Request): boolean {
     return false;
   }
 
-  let markdownQ = 0;
-  let htmlQ = 0;
+  const qualities = new Map<string, number>();
 
   for (const rawPart of accept.split(",")) {
     const [rawType, ...params] = rawPart.trim().toLowerCase().split(";");
     const type = rawType?.trim();
     if (!type) continue;
 
-    let q = 1;
-    for (const param of params) {
-      const [key, val] = param.trim().split("=");
-      if (key === "q" && val !== undefined) {
-        const parsed = Number.parseFloat(val);
-        if (!Number.isNaN(parsed)) {
-          q = parsed;
-        }
-      }
-    }
-
-    if (type === "text/markdown") {
-      markdownQ = Math.max(markdownQ, q);
-    } else if (type === "text/html") {
-      htmlQ = Math.max(htmlQ, q);
+    const q = parseAcceptQuality(params);
+    const current = qualities.get(type);
+    if (current === undefined || q > current) {
+      qualities.set(type, q);
     }
   }
 
-  return markdownQ > 0 && markdownQ >= htmlQ;
+  const markdownQ = qualities.get("text/markdown");
+  if (markdownQ === undefined || markdownQ <= 0) {
+    return false;
+  }
+
+  const htmlQ = qualities.get("text/html") ?? qualities.get("text/*") ?? qualities.get("*/*") ?? 0;
+  return markdownQ >= htmlQ;
 }
 
 export function resolveMarkdownCanonicalPath(pathname: string): string | null {

@@ -45,6 +45,7 @@ describe("agent-discovery", () => {
     expect(llms).toContain("https://tripdly.com/chauffeur-service-lagos");
     expect(llms).toContain("https://api.tripdly.com/openapi.json");
     expect(llms).toContain("https://tripdly.com/.well-known/api-catalog");
+    expect(llms).toContain("https://tripdly.com/cars/{slug}--{publicRef}");
   });
 
   it("detects Accept: text/markdown preference cleanly", () => {
@@ -67,6 +68,34 @@ describe("agent-discovery", () => {
         }),
       ),
     ).toBe(false);
+    expect(
+      prefersMarkdown(
+        new Request("https://tripdly.com/", {
+          headers: { accept: "text/markdown;q=0.5, text/*;q=1" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      prefersMarkdown(
+        new Request("https://tripdly.com/", {
+          headers: { accept: "text/markdown;q=0.5, */*;q=1" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      prefersMarkdown(
+        new Request("https://tripdly.com/", {
+          headers: { accept: "text/markdown;q=0.5, text/html;q=0.2, */*;q=1" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      prefersMarkdown(
+        new Request("https://tripdly.com/", {
+          headers: { accept: "text/markdown;q=0.8, */*;q=0.5" },
+        }),
+      ),
+    ).toBe(true);
     expect(
       prefersMarkdown(
         new Request("https://tripdly.com/", {
