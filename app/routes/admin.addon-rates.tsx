@@ -18,6 +18,7 @@ import {
 } from "~/api/admin/addons/addons.server";
 import { ApiRequestError } from "~/api/api.server";
 import { HTTP_STATUS } from "~/api/http-status";
+import { requireAdminContext } from "~/auth/admin-context.server";
 import { Button } from "~/components/ui/button";
 import { buildPageMetadata } from "~/seo/metadata";
 import type { Route } from "./+types/admin.addon-rates";
@@ -35,6 +36,10 @@ export const meta = () =>
 export function headers() {
   return NO_STORE;
 }
+
+export const middleware: Route.MiddlewareFunction[] = [
+  ({ context }) => requireAdminContext(context),
+];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const response = await getAdminAddons({ request });

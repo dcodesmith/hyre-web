@@ -134,36 +134,36 @@ export function AdminSidebar({ isLoggingOut, role, user }: AdminSidebarProps) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isAddonRatesActive} tooltip="Add-ons">
-                  <Link
-                    to="/admin/addon-rates"
-                    aria-current={isAddonRatesActive ? "page" : undefined}
-                    onClick={closeMobileSidebar}
-                  >
-                    <SlidersHorizontalIcon />
-                    <span>Add-ons</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isReferralsActive}
-                  tooltip="Referral programme"
-                >
-                  <Link
-                    to="/admin/referrals"
-                    aria-current={isReferralsActive ? "page" : undefined}
-                    onClick={closeMobileSidebar}
-                  >
-                    <GiftIcon />
-                    <span>Referral programme</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
               {role === "admin" ? (
                 <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={isAddonRatesActive} tooltip="Add-ons">
+                      <Link
+                        to="/admin/addon-rates"
+                        aria-current={isAddonRatesActive ? "page" : undefined}
+                        onClick={closeMobileSidebar}
+                      >
+                        <SlidersHorizontalIcon />
+                        <span>Add-ons</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isReferralsActive}
+                      tooltip="Referral programme"
+                    >
+                      <Link
+                        to="/admin/referrals"
+                        aria-current={isReferralsActive ? "page" : undefined}
+                        onClick={closeMobileSidebar}
+                      >
+                        <GiftIcon />
+                        <span>Referral programme</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={isFeesActive} tooltip="Fees and VAT">
                       <Link
