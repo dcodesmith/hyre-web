@@ -290,6 +290,8 @@ describe("applyResponsePolicy", () => {
     );
 
     expect(response.headers.get("x-robots-tag")).toBeNull();
+    expect(response.headers.get("content-signal")).toBe("ai-train=no, search=yes, ai-input=yes");
+    expect(response.headers.get("link")).toBe('</.well-known/api-catalog>; rel="api-catalog"');
     expect(response.headers.get("cache-control")).toBe("public, max-age=60");
   });
 

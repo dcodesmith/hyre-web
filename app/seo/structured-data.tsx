@@ -130,6 +130,8 @@ export function VehicleStructuredData({
           price,
           priceCurrency: "NGN",
           availability: "https://schema.org/InStock",
+          description:
+            "Base 12-hour daily chauffeur rate in NGN; promotions, optional add-ons, fuel upgrade, platform fee, and VAT are calculated at checkout.",
         },
       }}
     />
@@ -156,6 +158,13 @@ const HOME_LOCAL_BUSINESS_JSON = serializeStructuredData({
     "@type": "City",
     name: "Lagos",
   },
+  currenciesAccepted: "NGN",
+  openingHoursSpecification: {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    opens: "00:00",
+    closes: "23:59",
+  },
   priceRange: "₦₦",
 });
 
@@ -174,20 +183,56 @@ const HOME_WEBSITE_JSON = serializeStructuredData({
 const HOME_SERVICE_JSON = serializeStructuredData({
   "@context": "https://schema.org",
   "@type": "Service",
-  name: "Premium Chauffeur Service",
+  name: "Lagos Chauffeur & Airport Transfer Service",
   serviceType: "Chauffeur Service",
   description:
-    "Professional chauffeur and car hire service for corporate travel, airport transfers, and special occasions in Nigeria.",
+    "Vetted chauffeur-driven car hire and Murtala Muhammed International Airport (MMIA) pickups across Lagos, Nigeria with live flight tracking and upfront NGN pricing.",
   provider: {
     "@type": "Organization",
     name: LEGAL_CONSTANTS.companyName,
     url: SITE_ORIGIN,
   },
   areaServed: {
-    "@type": "Country",
-    name: "Nigeria",
+    "@type": "City",
+    name: "Lagos",
   },
 });
+
+interface ServiceStructuredDataProps {
+  readonly name: string;
+  readonly serviceType: string;
+  readonly description: string;
+  readonly url: string;
+}
+
+export function ServiceStructuredData({
+  name,
+  serviceType,
+  description,
+  url,
+}: ServiceStructuredDataProps) {
+  return (
+    <StructuredData
+      value={{
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name,
+        serviceType,
+        description,
+        url,
+        provider: {
+          "@type": "Organization",
+          name: LEGAL_CONSTANTS.companyName,
+          url: SITE_ORIGIN,
+        },
+        areaServed: {
+          "@type": "City",
+          name: "Lagos",
+        },
+      }}
+    />
+  );
+}
 
 export function HomeStructuredData() {
   return (

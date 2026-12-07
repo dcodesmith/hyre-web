@@ -15,29 +15,29 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
     name: "Booking & Reservations",
     questions: [
       {
-        question: "How do I book a chauffeur service?",
+        question: "How do I book a chauffeur service in Lagos?",
         answer:
-          "Booking is simple: visit our website, select your pickup location, date, time, and preferred vehicle type. Complete the booking form and pay securely online. You'll receive instant confirmation via email and SMS.",
+          "Visit tripdly.com, select your booking type (Airport Pickup, Day Hire, Night Service, or Full Day Charter), enter your dates and Lagos locations, choose a verified vehicle, and pay securely online. You receive instant confirmation by email and WhatsApp/SMS.",
       },
       {
         question: "How far in advance should I book?",
         answer:
-          "We recommend booking at least 24 hours in advance for regular trips. For airport pickups, 6 hours notice is usually sufficient. During peak periods (holidays, major events), we suggest booking 2-3 days ahead to ensure your preferred vehicle is available.",
+          "Airport pickups require at least 1 hour of advance notice before flight arrival. Same-day Day Hire bookings must be placed before 11:00 AM Lagos time (WAT). For holidays, December travel, or weddings, we recommend booking 2–3 days ahead to lock in your preferred vehicle.",
       },
       {
         question: "Can I book for someone else?",
         answer:
-          "Yes, you can book on behalf of someone else. Simply enter their details as the passenger during booking. They'll receive trip details via SMS, and the driver will contact them directly.",
+          "Yes. You can book on behalf of a family member, colleague, or visiting guest by providing their contact details during checkout so they receive trip updates directly.",
       },
       {
         question: "How do I modify or cancel my booking?",
         answer:
-          "You can modify or cancel your booking through your booking confirmation email or by contacting our support team. Cancellations made 24+ hours before the trip are fully refundable. Cancellations within 24 hours may incur a fee.",
+          "Confirmed paid bookings can be modified (pickup time or Lagos locations) or cancelled online up to 12 hours before your scheduled pickup time. Approved cancellations trigger a refund back to your original payment method.",
       },
       {
-        question: "Is there a minimum booking duration?",
+        question: "What are the booking types and durations?",
         answer:
-          "Yes, our minimum booking is 4 hours for day hire and 6 hours for night service. Airport pickups and drop-offs don't have a minimum duration requirement.",
+          "Tripdly offers four booking types in Lagos: Airport Pickup (Murtala Muhammed International Airport to any Lagos drop-off), Day Hire (12 hours, starting between 7:00 AM and 11:00 AM Lagos time), Night Service (6 hours, 11:00 PM to 5:00 AM), and Full Day Charter (24 hours, starting between 6:00 AM and 11:00 PM).",
       },
     ],
   },
@@ -46,29 +46,29 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
     name: "Pricing & Payment",
     questions: [
       {
-        question: "How is pricing calculated?",
+        question: "How much does a chauffeur-driven SUV or sedan cost in Lagos per day?",
         answer:
-          "Pricing depends on the vehicle type, service type (day hire, airport pickup, night service), and duration. You'll see the exact price before confirming your booking. All prices include the chauffeur, fuel for standard routes, and VAT.",
+          "Rates depend on the vehicle class (Standard, Executive, Luxury, or Ultra Luxury) and booking type (Airport Pickup, 12-hour Day Hire, 6-hour Night Service, or 24-hour Full Day). Browse live NGN rates on /search and preview the exact authoritative total — including promotions, add-ons, fuel upgrade, platform fee, and VAT — before you pay.",
       },
       {
-        question: "What payment methods do you accept?",
+        question: "Can I pay with a UK, US, European, or Canadian card before flying into Lagos?",
         answer:
-          "We accept all major credit/debit cards, bank transfers, and mobile payments. Corporate clients can also arrange monthly invoicing. Payment is required at the time of booking to confirm your reservation.",
+          "Yes. Payments are processed securely through Flutterwave and support international Visa and Mastercard cards as well as Nigerian cards and bank transfers. All totals are priced transparently in NGN upfront with no airport haggling.",
       },
       {
         question: "Are there any hidden fees?",
         answer:
-          "No hidden fees. The price you see at booking is what you pay. Additional charges only apply for: extended hours beyond your booking, extra stops not in the original itinerary, or waiting time exceeding 30 minutes for airport pickups.",
+          "No hidden fees. Before payment, Tripdly displays a complete itemized breakdown of the base vehicle rate, any active promotion discounts, optional add-ons, optional full-tank fuel upgrade, platform fee, and VAT.",
       },
       {
-        question: "Do you offer corporate accounts?",
+        question: "Can I extend my booking while my trip is in progress?",
         answer:
-          "Yes, we offer corporate accounts with benefits including monthly billing, dedicated account managers, priority booking, volume discounts, and detailed trip reports. Contact us to set up a corporate account.",
+          "Yes. Confirmed and active Day Hire bookings can be extended directly from your booking page, subject to vehicle and chauffeur availability, with upfront NGN pricing.",
       },
       {
-        question: "What's your refund policy?",
+        question: "What is your refund policy?",
         answer:
-          "Full refunds are provided for cancellations made 24+ hours before the trip. Cancellations within 24 hours receive a 50% refund. No-shows are non-refundable. Refunds are processed within 5-7 business days.",
+          "Paid confirmed bookings cancelled at least 12 hours before pickup are eligible for cancellation and refund through your booking page. Refunds are processed back to your original payment method.",
       },
     ],
   },
@@ -79,27 +79,22 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
       {
         question: "What types of vehicles are available?",
         answer:
-          "We offer a range of vehicles including luxury sedans (Toyota Camry, Honda Accord), SUVs (Toyota Highlander, Lexus RX), executive vehicles (Mercedes-Benz, BMW), and premium options for special occasions. All vehicles are well-maintained and air-conditioned.",
+          "Tripdly lists verified sedans, SUVs, crossovers, and vans across Standard, Executive, Luxury, and Ultra Luxury tiers from approved fleet owners in Lagos. Every vehicle is air-conditioned and inspected before approval.",
       },
       {
         question: "Are your chauffeurs professional and vetted?",
         answer:
-          "Yes, all our chauffeurs undergo thorough background checks, driving record verification, and customer service training. They're professionally dressed, punctual, and experienced in navigating Lagos traffic efficiently.",
+          "Yes. Fleet owners onboard and verify their chauffeurs with identity and driver licence checks before they can be assigned to bookings on Tripdly.",
       },
       {
-        question: "What's included in the service?",
+        question: "What is included in a chauffeur booking?",
         answer:
-          "Every booking includes: a professional uniformed chauffeur, a well-maintained luxury vehicle, bottled water, phone charging cables, and free WiFi (in select vehicles). Airport pickups include flight tracking and meet-and-greet service.",
+          "Every booking includes an approved air-conditioned vehicle and a vetted chauffeur for your booked window. Depending on the listing, fuel may be included or available as a full-tank add-on. Airport pickups also include automated live flight tracking.",
       },
       {
-        question: "Can I request a specific driver?",
+        question: "What happens if there is an issue with my assigned vehicle or chauffeur?",
         answer:
-          "Yes, if you've had a great experience with a particular driver, you can request them for future bookings. We'll do our best to accommodate your preference based on availability.",
-      },
-      {
-        question: "What happens if the vehicle breaks down?",
-        answer:
-          "In the rare event of a breakdown, we immediately dispatch a replacement vehicle at no extra cost. Our 24/7 support team monitors all trips and will proactively arrange alternatives to minimize any inconvenience.",
+          "Contact Tripdly support immediately via your booking page, WhatsApp, or support@tripdly.com so our operations team can coordinate with the fleet owner right away.",
       },
     ],
   },
@@ -108,29 +103,30 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
     name: "Airport Transfers",
     questions: [
       {
-        question: "Do you provide Lagos Airport (MMIA) pickup?",
+        question:
+          "How do I book a safe airport pickup from Murtala Muhammed Airport to Ikoyi, VI, or Lekki?",
         answer:
-          "Yes, we provide 24/7 pickup and drop-off services at Murtala Muhammed International Airport (MMIA), covering both Terminal 1 (International) and Terminal 2 (Domestic/MMA2). Our drivers meet you at arrivals with a name board.",
+          "Choose Airport Pickup on Tripdly, enter your inbound Lagos (LOS / DNMM) flight number and your Lagos drop-off address (such as Ikoyi, Victoria Island, Lekki, or Ikeja), pick your vehicle, and confirm online before departure. Your chauffeur meets you at MMIA arrivals.",
       },
       {
-        question: "How does flight tracking work?",
+        question: "What happens if my flight into Lagos is delayed?",
         answer:
-          "When you provide your flight number, we automatically track your flight status. If your flight is delayed, your driver's arrival time adjusts accordingly at no extra charge. You don't need to worry about informing us of delays.",
+          "When you enter your flight number, Tripdly automatically monitors your live flight status. If your arrival shifts, your pickup schedule adjusts automatically so your driver meets you after landing — with a 40-minute post-landing pickup buffer built in.",
       },
       {
-        question: "Where will my driver meet me at the airport?",
+        question: "Which Lagos airport terminals do you serve?",
         answer:
-          "Your driver will wait at the arrivals hall exit with a sign displaying your name. For international arrivals, they'll be just outside customs. You'll receive the driver's phone number to coordinate if needed.",
+          "We serve Murtala Muhammed International Airport (MMIA / LOS), including international arrivals (Terminal 1 & New International Terminal) and domestic arrivals (MMA2), 24/7.",
       },
       {
-        question: "Is there a waiting time fee for airport pickups?",
+        question: "Where will my chauffeur meet me at the airport?",
         answer:
-          "We provide 30 minutes of free waiting time for domestic flights and 60 minutes for international flights (from the flight landing time). After that, waiting time is charged at a reasonable hourly rate.",
+          "Your chauffeur meets you at the arrivals exit and coordinates directly with you once you land so you can skip airport haggling and head straight to your hotel, short-let, or residence.",
       },
       {
-        question: "Can you help with luggage?",
+        question: "Can my chauffeur help with luggage?",
         answer:
-          "Absolutely. Our chauffeurs assist with loading and unloading your luggage. If you have excessive luggage or special items, please mention this when booking so we can arrange an appropriate vehicle.",
+          "Yes. Your chauffeur assists with loading and unloading your luggage. If you are travelling with extra suitcases or a large family group, filter by passenger capacity or select an SUV or van when booking.",
       },
     ],
   },
@@ -141,22 +137,22 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
       {
         question: "Which areas in Lagos do you cover?",
         answer:
-          "We cover all of Lagos including Victoria Island, Ikoyi, Lekki (Phase 1 & 2), Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, and Festac. Essentially, if it's in Lagos, we can get you there.",
+          "Tripdly currently serves Lagos, Nigeria — including Murtala Muhammed International Airport (MMIA), Ikoyi, Victoria Island, Lekki (Phase 1 & 2), Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, and Festac.",
       },
       {
-        question: "Do you offer inter-state trips?",
+        question: "Do you offer pickups or drop-offs outside Lagos?",
         answer:
-          "Yes, we offer inter-state trips from Lagos to cities like Ibadan, Abeokuta, Benin City, and more. Inter-state trips require advance booking and may have different pricing. Contact us for a custom quote.",
+          "Not yet. At launch, all Tripdly pickups and drop-offs — including airport transfers — are strictly within Lagos, Nigeria so we can maintain reliable chauffeur availability and verified vehicle standards.",
       },
       {
-        question: "Can I make multiple stops during my trip?",
+        question: "Can I make multiple stops during a Day Hire or Full Day booking?",
         answer:
-          "Yes, you can add multiple stops to your itinerary. For day hire bookings, stops within your booking duration are included. Additional stops or extended time may incur extra charges, which we'll communicate upfront.",
+          "Yes. Day Hire (12 hours) and Full Day (24 hours) bookings are ideal for multi-stop itineraries across Lagos — meetings, weddings, family visits, and errands — within your booked window.",
       },
       {
-        question: "Do you operate during traffic congestion hours?",
+        question: "Do you operate 24/7 including late-night flights and peak Lagos traffic?",
         answer:
-          "Yes, we operate 24/7 including peak traffic hours. Our drivers are experienced with Lagos traffic patterns and use real-time navigation to find the best routes. We factor in traffic when estimating travel times.",
+          "Yes. Airport pickups run 24/7 to match international arrival schedules, and Night Service (11:00 PM–5:00 AM) and Full Day (24 hours) options cover late-night and all-day travel.",
       },
     ],
   },
@@ -165,27 +161,24 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
     name: "Safety & Security",
     questions: [
       {
-        question: "How do you ensure passenger safety?",
+        question: "How does Tripdly verify fleet owners, vehicles, and chauffeurs?",
         answer:
-          "Safety is our priority. All vehicles undergo regular maintenance checks, drivers are vetted and trained, trips are GPS-tracked, and our 24/7 support team monitors all journeys. You can share your live trip status with family or colleagues.",
+          "Fleet owners and chauffeurs complete identity, driver licence, and vehicle registration verification before their vehicles are approved for public booking on Tripdly.",
       },
       {
-        question: "Are vehicles insured?",
+        question: "How is my payment protected?",
         answer:
-          "Yes, all vehicles on our platform carry comprehensive insurance that covers passengers. In the unlikely event of an incident, you're fully protected.",
+          "All online payments are processed over HTTPS via Flutterwave with upfront itemized pricing, digital receipts, and verified booking confirmation.",
       },
       {
-        question: "Can I track my ride or share my location?",
+        question: "How can I reach customer support?",
         answer:
-          "Yes, you'll receive a link to track your ride in real-time. You can share this link with family, friends, or colleagues so they know your location and estimated arrival time.",
-      },
-      {
-        question: "What COVID-19 safety measures are in place?",
-        answer:
-          "Our vehicles are sanitized between trips, and hand sanitizer is available. Drivers follow health guidelines and can wear masks upon request. We've also enabled contactless payment and digital receipts.",
+          "Reach our support team at support@tripdly.com or +234 704 800 3350 for booking assistance.",
       },
     ],
   },
-];
+] as const;
 
-export const FAQ_ITEMS = FAQ_CATEGORIES.flatMap((category) => category.questions);
+export const FAQ_ITEMS: readonly FaqItem[] = FAQ_CATEGORIES.flatMap(
+  (category) => category.questions,
+);

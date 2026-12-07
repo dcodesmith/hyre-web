@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "~/api/http-status";
 import { parseSentryDsnOrigin } from "~/observability/sentry-shared";
+import { CONTENT_SIGNAL_VALUE } from "~/seo/robots";
 import { formatServerTiming } from "./request-timing.server";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -193,6 +194,10 @@ export function applyResponsePolicy(
     headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   } else {
     headers.delete("X-Robots-Tag");
+    headers.set("Content-Signal", CONTENT_SIGNAL_VALUE);
+    if (!headers.has("Link")) {
+      headers.set("Link", '</.well-known/api-catalog>; rel="api-catalog"');
+    }
   }
 
   if (hasSensitiveState) {

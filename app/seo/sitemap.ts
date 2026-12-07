@@ -3,6 +3,8 @@ export const SITEMAP_MAX_PAGES = 20;
 
 export const SITEMAP_STATIC_PATHS = [
   "/",
+  "/lagos-airport-transfer",
+  "/chauffeur-service-lagos",
   "/search",
   "/about",
   "/faq",
