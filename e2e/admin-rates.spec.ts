@@ -258,9 +258,32 @@ test("blocks staff from admin-only rate routes", async ({ context, page, request
     await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
     expect(api.requests.rateActions).toEqual([]);
 
+    const addonMutationResponse = await page.request.post("/admin/addon-rates", {
+      form: {
+        intent: "create-addon",
+        name: "Staff Addon",
+        code: "STAFF_ADDON",
+        pricingUnit: "PER_BOOKING",
+        financialTreatment: "PLATFORM",
+        bookingTypes: "DAY",
+      },
+    });
+    expect(addonMutationResponse.status()).toBe(403);
+
     await page.goto("/admin/addon-rates");
-    await expect(page.getByRole("heading", { name: "Add-ons", exact: true }).last()).toBeVisible();
-    await expect(page.getByText("Protocol service")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    expect(api.requests.addonActions).toEqual([]);
+
+    const referralMutationResponse = await page.request.post("/admin/referrals", {
+      form: {
+        intent: "status",
+        status: "PAUSED",
+      },
+    });
+    expect(referralMutationResponse.status()).toBe(403);
+
+    await page.goto("/admin/referrals");
+    await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   } finally {
     await stopMockAdminAuthApi(api);
   }
