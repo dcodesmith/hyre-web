@@ -110,6 +110,33 @@ describe("accountErrorReply", () => {
     expect(accountErrorMessage(error)).toBe("Licence number is invalid.");
   });
 
+  it("accepts API field errors for dateOfBirth", () => {
+    const error = apiError(HTTP_STATUS.BAD_REQUEST, "date of birth is invalid", {
+      errors: [
+        {
+          field: "dateOfBirth",
+          message: "You must be at least 18 years old",
+        },
+      ],
+    });
+
+    expect(accountErrorReply(error, "INDIVIDUAL")).toEqual({
+      fieldErrors: { dateOfBirth: ["You must be at least 18 years old"] },
+    });
+  });
+
+  it("maps ACCOUNT_NIN_NOT_VERIFIED onto nin with combined NIN and DOB guidance", () => {
+    const error = apiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, "NIN mismatch", {
+      errorCode: "ACCOUNT_NIN_NOT_VERIFIED",
+    });
+
+    expect(accountErrorReply(error, "INDIVIDUAL")).toEqual({
+      fieldErrors: {
+        nin: ["We couldn't verify this NIN and date of birth. Check both details and try again."],
+      },
+    });
+  });
+
   it("maps 429 Too Many Requests to a friendly rate-limit form error", () => {
     const error = apiError(HTTP_STATUS.TOO_MANY_REQUESTS, "ThrottlerException: Too Many Requests");
 

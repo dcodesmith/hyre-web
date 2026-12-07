@@ -160,7 +160,7 @@ describe("fleet-owner onboarding BFF", () => {
     await verifyFleetOwnerIdentity({
       request,
       idempotencyKey: "identity-1",
-      body: { accountType: "INDIVIDUAL", nin: "12345678901" },
+      body: { accountType: "INDIVIDUAL", nin: "12345678901", dateOfBirth: "1990-01-01" },
     });
 
     const { url, init, headers } = capturedRequest();
@@ -172,6 +172,7 @@ describe("fleet-owner onboarding BFF", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       accountType: "INDIVIDUAL",
       nin: "12345678901",
+      dateOfBirth: "1990-01-01",
     });
   });
 

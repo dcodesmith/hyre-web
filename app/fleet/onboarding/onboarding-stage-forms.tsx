@@ -10,6 +10,7 @@ import {
   AccountTypeFields,
   BankFields,
   BusinessFields,
+  DateOfBirthField,
   DriverDocumentFields,
   NinField,
   OwnerDriverFields,
@@ -106,6 +107,7 @@ export function OnboardingIdentityForm({ actionData, idempotencyKey }: StageForm
           />
         ) : null}
         <NinField field={fields.nin} accountType={accountType} />
+        <DateOfBirthField field={fields.dateOfBirth} accountType={accountType} />
         <FormError id={form.errorId} errors={form.errors} />
         {actionData?.intent === "verify-identity" && actionData.error ? (
           <FormError id="verify-identity-error" errors={[actionData.error]} />

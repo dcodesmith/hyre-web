@@ -13,11 +13,13 @@ import {
 const individualIdentity = {
   accountType: "INDIVIDUAL",
   nin: "12345678901",
+  dateOfBirth: "1990-01-01",
 } as const;
 
 const businessIdentity = {
   accountType: "BUSINESS",
   nin: "12345678901",
+  dateOfBirth: "1990-01-01",
   businessName: "Hyre Mobility Limited",
   registrationNumber: "RC123456",
   registrationType: "RC",
@@ -115,16 +117,40 @@ describe("onboarding form schemas", () => {
     ).toBe(false);
   });
 
-  it.each([["nin", { ...individualIdentity, nin: undefined }, "NIN is required"]] as const)(
-    "uses a useful required message for identity %s",
-    (field, input, message) => {
-      const parsed = onboardingIdentityFormSchema.safeParse(input);
-      expect(parsed.success).toBe(false);
-      if (parsed.success) return;
+  it.each([
+    ["empty string", "", "Date of birth is required"],
+    ["non-ISO format", "01/01/1990", "Enter a valid date of birth"],
+    ["impossible calendar date", "1990-02-30", "Enter a valid date of birth"],
+    ["under 18", `${new Date().getUTCFullYear() - 17}-01-01`, "You must be at least 18 years old"],
+    ["future date", `${new Date().getUTCFullYear() + 1}-01-01`, "Enter a valid date of birth"],
+    [
+      "over 120 years old",
+      `${new Date().getUTCFullYear() - 121}-01-01`,
+      "Enter a valid date of birth",
+    ],
+  ] as const)("rejects an invalid date of birth (%s)", (_label, dateOfBirth, message) => {
+    const parsed = onboardingIdentityFormSchema.safeParse({
+      ...individualIdentity,
+      dateOfBirth,
+    });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
 
-      expect(parsed.error.issues.find((issue) => issue.path[0] === field)?.message).toBe(message);
-    },
-  );
+    expect(parsed.error.issues.find((issue) => issue.path[0] === "dateOfBirth")?.message).toBe(
+      message,
+    );
+  });
+
+  it.each([
+    ["nin", { ...individualIdentity, nin: undefined }, "NIN is required"],
+    ["dateOfBirth", { ...individualIdentity, dateOfBirth: undefined }, "Date of birth is required"],
+  ] as const)("uses a useful required message for identity %s", (field, input, message) => {
+    const parsed = onboardingIdentityFormSchema.safeParse(input);
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+
+    expect(parsed.error.issues.find((issue) => issue.path[0] === field)?.message).toBe(message);
+  });
 
   it.each([
     ["businessName", { ...businessIdentity, businessName: undefined }, "Business name is required"],

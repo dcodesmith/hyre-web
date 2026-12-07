@@ -1,5 +1,8 @@
-import { type FieldMetadata, getInputProps } from "@conform-to/react";
+import { type FieldMetadata, getInputProps, useInputControl } from "@conform-to/react";
+import { useState } from "react";
 import type { FleetOwnerBank } from "~/api/fleet/onboarding/schema";
+import { OutlineDateTrigger } from "~/booking/date-picker-triggers";
+import { Calendar } from "~/components/ui/calendar";
 import {
   Combobox,
   ComboboxContent,
@@ -10,7 +13,13 @@ import {
 } from "~/components/ui/combobox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import { OnboardingLicenseUploadField } from "./onboarding-driving-fields";
+import {
+  MAX_VERIFICATION_AGE_YEARS,
+  MIN_VERIFICATION_AGE_YEARS,
+  parseIsoCalendarDate,
+} from "./onboarding-form-schema";
 
 const selectClassName =
   "h-10 w-full min-w-0 rounded-sm border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30";
@@ -77,6 +86,138 @@ export function NinField({
           Enter the company representative&apos;s 11-digit NIN.
         </FieldDescription>
       ) : null}
+      <FieldError id={field.errorId} errors={field.errors?.map((message) => ({ message }))} />
+    </Field>
+  );
+}
+
+const DEFAULT_DOB_MONTH = new Date(1990, 0, 1);
+
+function parseLocalCalendarDate(value: string): Date | undefined {
+  const parsed = parseIsoCalendarDate(value);
+  if (!parsed) {
+    return undefined;
+  }
+  return new Date(parsed.year, parsed.month - 1, parsed.day);
+}
+
+function formatIsoCalendarDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDisplayDateOfBirth(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getDateOfBirthBounds(now = new Date()) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+  const maxYear = year - MIN_VERIFICATION_AGE_YEARS;
+  const maxDay = Math.min(day, new Date(maxYear, month + 1, 0).getDate());
+  return {
+    minDate: new Date(year - MAX_VERIFICATION_AGE_YEARS, 0, 1),
+    maxDate: new Date(maxYear, month, maxDay),
+  };
+}
+
+export function DateOfBirthField({
+  field,
+  accountType,
+}: {
+  readonly field: FieldMetadata<string>;
+  readonly accountType: "INDIVIDUAL" | "BUSINESS";
+}) {
+  const control = useInputControl(field);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const rawValue = typeof control.value === "string" ? control.value : "";
+  const selectedDate = parseLocalCalendarDate(rawValue);
+  const formattedDate = selectedDate ? formatDisplayDateOfBirth(selectedDate) : null;
+  const labelId = `${field.id}-label`;
+  const descriptionId = `${field.id}-description`;
+  const bounds = isOpen ? getDateOfBirthBounds() : null;
+
+  const handleSelect = (date: Date | undefined) => {
+    control.change(date ? formatIsoCalendarDate(date) : "");
+    if (date) {
+      setIsOpen(false);
+    }
+  };
+
+  return (
+    <Field data-invalid={Boolean(field.errors)}>
+      <FieldLabel id={labelId} htmlFor={field.id}>
+        Date of birth
+      </FieldLabel>
+      <input type="hidden" name={field.name} value={rawValue} />
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <OutlineDateTrigger
+            triggerId={field.id}
+            hasDate={Boolean(selectedDate)}
+            formattedDate={formattedDate}
+            placeholder="Select date of birth"
+            isOpen={isOpen}
+            className="rounded-sm"
+            aria-labelledby={labelId}
+            aria-invalid={field.errors ? true : undefined}
+            aria-describedby={field.errors ? field.errorId : descriptionId}
+            onBlur={control.blur}
+          />
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-auto gap-0 rounded border border-neutral-200 bg-white p-0 text-neutral-950 shadow-md ring-0"
+          align="start"
+        >
+          <div className="flex w-auto flex-col">
+            {isOpen && bounds ? (
+              <Calendar
+                autoFocus
+                mode="single"
+                captionLayout="dropdown"
+                reverseYears
+                startMonth={bounds.minDate}
+                endMonth={bounds.maxDate}
+                selected={selectedDate}
+                defaultMonth={selectedDate ?? DEFAULT_DOB_MONTH}
+                onSelect={handleSelect}
+                numberOfMonths={1}
+                disabled={{ before: bounds.minDate, after: bounds.maxDate }}
+              />
+            ) : null}
+            <div className="flex w-full flex-col items-center justify-between gap-2 border-t p-2 sm:flex-row">
+              <div className="flex h-10 items-center text-sm font-semibold">
+                {formattedDate ?? "No date selected"}
+              </div>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <button
+                  type="button"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-md bg-muted px-4 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  onClick={() => {
+                    control.change("");
+                    setIsOpen(false);
+                  }}
+                >
+                  Clear Selection
+                </button>
+              </div>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+      <FieldDescription id={descriptionId} className="text-xs">
+        {accountType === "BUSINESS"
+          ? "Must match the company representative's NIN record."
+          : "Must match the date of birth on your NIN record."}
+      </FieldDescription>
       <FieldError id={field.errorId} errors={field.errors?.map((message) => ({ message }))} />
     </Field>
   );

@@ -221,6 +221,10 @@ describe("fleet owner selfie review screens", () => {
     expect(stepOneMarkup).toContain("1 of 5 steps");
     expect(stepTwoMarkup).not.toContain("Why we verify");
     expect(stepTwoMarkup).toContain("2 of 5 steps");
+    expect(stepTwoMarkup).toContain("Date of birth");
+    expect(stepTwoMarkup).toContain("Select date of birth");
+    expect(stepTwoMarkup).toContain('name="dateOfBirth"');
+    expect(stepTwoMarkup).not.toContain('type="date"');
   });
 
   it("renders grouped review sections on Step 5", () => {

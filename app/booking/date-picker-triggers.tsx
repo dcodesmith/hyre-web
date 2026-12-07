@@ -91,7 +91,12 @@ export function OutlineDateTrigger({
         isDisabled && "cursor-not-allowed opacity-50",
         className,
       )}
-      aria-label={hasDate ? `Selected date: ${formattedDate}` : placeholder}
+      aria-label={
+        buttonProps["aria-labelledby"]
+          ? undefined
+          : (buttonProps["aria-label"] ??
+            (hasDate ? `Selected date: ${formattedDate}` : placeholder))
+      }
     >
       {formattedDate ?? <span>{placeholder}</span>}
       {isOpen ? (

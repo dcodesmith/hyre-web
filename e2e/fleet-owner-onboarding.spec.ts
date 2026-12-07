@@ -63,6 +63,9 @@ test("completes staged fleet-owner onboarding through phone, identity, payout, d
     await expect(page.getByRole("heading", { name: "Select account type" })).toBeVisible();
 
     await page.getByLabel("National Identification Number").fill("12345678901");
+    await page.getByRole("button", { name: "Date of birth" }).click();
+    await page.getByRole("button", { name: "Monday, January 1st, 1990" }).click();
+    await expect(page.getByRole("button", { name: "Date of birth" })).toContainText("1 Jan 1990");
     await page.getByRole("button", { name: "Verify Identity" }).click();
     await expect(page.getByText("Identity verified")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Set payout account" })).toBeVisible();

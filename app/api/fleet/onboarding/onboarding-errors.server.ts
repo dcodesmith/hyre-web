@@ -9,6 +9,7 @@ const accountFieldErrorsSchema = z.array(
     field: z.enum([
       "accountType",
       "nin",
+      "dateOfBirth",
       "isOwnerDriver",
       "bankName",
       "bankCode",
@@ -57,7 +58,7 @@ function knownAccountErrorReply(
     case "ACCOUNT_NIN_NOT_VERIFIED":
       return {
         fieldErrors: {
-          nin: ["We couldn't verify this NIN. Check the number and try again."],
+          nin: ["We couldn't verify this NIN and date of birth. Check both details and try again."],
         },
       };
     case "ACCOUNT_CAC_NOT_VERIFIED":
@@ -70,12 +71,14 @@ function knownAccountErrorReply(
       return accountType === "INDIVIDUAL"
         ? {
             fieldErrors: {
-              nin: ["We couldn't verify this NIN. Check the number and try again."],
+              nin: [
+                "We couldn't verify this NIN and date of birth. Check both details and try again.",
+              ],
             },
           }
         : {
             formErrors: [
-              "We couldn't verify the representative's NIN or CAC details. Check them and try again.",
+              "We couldn't verify the representative's NIN, date of birth, or CAC details. Check them and try again.",
             ],
           };
     case "BANK_ACCOUNT_UNRESOLVED":
