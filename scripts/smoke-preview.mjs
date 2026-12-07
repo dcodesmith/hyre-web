@@ -40,7 +40,17 @@ if (
 const requestId = `smoke-${Date.now()}`;
 const healthRequestId = `${requestId}-health`;
 const rejectedMutationRequestId = `${requestId}-cross-origin`;
-const [home, apiHealth, rejectedMutationResponse] = await Promise.all([
+// Wake and verify the API (Fly + Neon + Redis) before requesting SSR pages so
+// cold-starting scale-to-zero backends do not race the homepage loader.
+const apiHealth = await fetchWithRetry(
+  new URL("/health", apiOrigin),
+  {
+    headers: { "x-request-id": healthRequestId },
+  },
+  isHealthyStatus,
+).then(async (response) => ({ response, health: await response.json() }));
+
+const [home, rejectedMutationResponse] = await Promise.all([
   fetchWithRetry(
     origin,
     {
@@ -48,9 +58,6 @@ const [home, apiHealth, rejectedMutationResponse] = await Promise.all([
     },
     hasExpectedDeploymentMetadata,
   ).then(async (response) => ({ response, html: await response.text() })),
-  fetchWithRetry(new URL("/health", apiOrigin), {
-    headers: { "x-request-id": healthRequestId },
-  }).then(async (response) => ({ response, health: await response.json() })),
   fetchWithRetry(origin, {
     method: "POST",
     headers: {
@@ -199,6 +206,10 @@ async function fetchWithRetry(input, init, shouldAccept = hasSettledStatus) {
   }
 
   throw lastError;
+}
+
+function isHealthyStatus(response) {
+  return response.status === 200;
 }
 
 function hasSettledStatus(response) {

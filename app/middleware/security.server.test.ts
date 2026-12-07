@@ -290,6 +290,8 @@ describe("applyResponsePolicy", () => {
     );
 
     expect(response.headers.get("x-robots-tag")).toBeNull();
+    expect(response.headers.get("content-signal")).toBe("ai-train=no, search=yes, ai-input=yes");
+    expect(response.headers.get("link")).toBe('</.well-known/api-catalog>; rel="api-catalog"');
     expect(response.headers.get("cache-control")).toBe("public, max-age=60");
   });
 
@@ -317,7 +319,39 @@ describe("applyResponsePolicy", () => {
 
     expect(privateResponse.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
     expect(privateResponse.headers.get("cache-control")).toBe("private, no-store");
+    expect(privateResponse.headers.get("content-signal")).toBeNull();
     expect(cookieResponse.headers.get("cache-control")).toBe("private, no-store");
+    expect(cookieResponse.headers.get("content-signal")).toBeNull();
+  });
+
+  it("appends Vary: Accept on negotiated public HTML routes without overwriting existing Vary", () => {
+    const publicFaq = applyResponsePolicy(
+      new Request("https://hyre.example/faq"),
+      new Response(null, {
+        headers: {
+          "cache-control": "public, s-maxage=86400",
+          vary: "Accept-Encoding",
+        },
+      }),
+      {
+        environment: "production",
+        requestId: "request-789",
+      },
+    );
+    const nonNegotiated = applyResponsePolicy(
+      new Request("https://hyre.example/cars/lexus--0123456789abcdef"),
+      new Response(null, {
+        headers: { "cache-control": "public, s-maxage=60" },
+      }),
+      {
+        environment: "production",
+        requestId: "request-790",
+      },
+    );
+
+    expect(publicFaq.headers.get("vary")).toBe("Accept-Encoding, Accept");
+    expect(publicFaq.headers.get("content-signal")).toBe("ai-train=no, search=yes, ai-input=yes");
+    expect(nonNegotiated.headers.get("vary")).toBeNull();
   });
 
   it("recognizes React Router data URLs for private routes", () => {

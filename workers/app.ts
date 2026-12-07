@@ -15,6 +15,13 @@ import {
   validateMutationOrigin,
 } from "../app/middleware/security.server";
 import { buildCloudflareSentryOptions, readSentryDsn } from "../app/observability/sentry.server";
+import {
+  MARKDOWN_CONTENT_TYPE,
+  prefersMarkdown,
+  renderPublicPageMarkdown,
+  resolvePublicApiOrigin,
+} from "../app/seo/agent-discovery";
+import { SITE_ORIGIN } from "../app/seo/metadata";
 
 type ReactRouterRequestHandler = ReturnType<typeof createRequestHandler>;
 
@@ -92,10 +99,35 @@ function isCacheablePublicResponse(response: Response): boolean {
   return cacheControl.includes("public") && cacheControl.includes("s-maxage=");
 }
 
-function buildEdgeCacheKey(url: URL, deploymentVersion: string): Request {
+function buildEdgeCacheKey(url: URL, deploymentVersion: string, format: "html" | "md"): Request {
   const cacheUrl = new URL(url.href);
   cacheUrl.searchParams.set("__v", deploymentVersion);
+  cacheUrl.searchParams.set("__fmt", format);
   return new Request(cacheUrl.toString(), { method: "GET" });
+}
+
+function maybeBuildMarkdownResponse(request: Request, url: URL, env: Env): Response | undefined {
+  if (!prefersMarkdown(request)) {
+    return undefined;
+  }
+
+  const origin = env.APP_ENV === "production" ? SITE_ORIGIN : env.APP_ORIGIN || SITE_ORIGIN;
+  const markdown = renderPublicPageMarkdown(
+    url.pathname,
+    origin,
+    resolvePublicApiOrigin(env.API_ORIGIN),
+  );
+  if (!markdown) {
+    return undefined;
+  }
+
+  return new Response(markdown, {
+    headers: {
+      "Content-Type": MARKDOWN_CONTENT_TYPE,
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      Vary: "Accept",
+    },
+  });
 }
 
 export default withSentry((env) => buildCloudflareSentryOptions(env), {
@@ -106,13 +138,14 @@ export default withSentry((env) => buildCloudflareSentryOptions(env), {
     const traceId = extractTraceId(request.headers.get("traceparent"));
     const pathname = sanitizePathForLog(requestUrl.pathname);
 
+    const wantsMarkdown = prefersMarkdown(request);
     const cache =
       typeof caches !== "undefined"
         ? (caches as CacheStorage & { readonly default?: Cache }).default
         : undefined;
     const canUseEdgeCache = Boolean(cache && isCacheablePublicRequest(request, requestUrl, env));
     const cacheKey = canUseEdgeCache
-      ? buildEdgeCacheKey(requestUrl, env.DEPLOYMENT_VERSION)
+      ? buildEdgeCacheKey(requestUrl, env.DEPLOYMENT_VERSION, wantsMarkdown ? "md" : "html")
       : undefined;
 
     if (cache && cacheKey) {
@@ -155,8 +188,14 @@ export default withSentry((env) => buildCloudflareSentryOptions(env), {
 
     try {
       const originError = validateMutationOrigin(preparedRequest, requestUrl);
+      const markdownResponse =
+        originError === undefined
+          ? maybeBuildMarkdownResponse(preparedRequest, requestUrl, env)
+          : undefined;
       const response =
-        originError ?? optimizeHtmlResponse(await (await getRequestHandler())(preparedRequest));
+        originError ??
+        markdownResponse ??
+        optimizeHtmlResponse(await (await getRequestHandler())(preparedRequest));
       const finishedAt = performance.now();
       const timingSummary = finishRequestTiming(slotId, finishedAt);
       const totalDurationMs = finishedAt - startedAt;

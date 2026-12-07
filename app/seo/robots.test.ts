@@ -16,6 +16,12 @@ describe("buildRobotsTxt", () => {
       privatePaths: ["/admin", "/api", "/bookings", "/referrals"],
     });
 
+    expect(robots).toContain("Content-Signal: ai-train=no, search=yes, ai-input=yes");
+    expect(robots).toContain("User-agent: OAI-SearchBot");
+    expect(robots).toContain("User-agent: ChatGPT-User");
+    expect(robots).toContain("User-agent: PerplexityBot");
+    expect(robots).toContain("User-agent: Claude-SearchBot");
+    expect(robots).toContain("User-agent: Bingbot");
     expect(robots).toContain("Allow: /");
     expect(robots).toContain("Disallow: /admin");
     expect(robots).toContain("Disallow: /api/");

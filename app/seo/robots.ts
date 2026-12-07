@@ -1,3 +1,15 @@
+export const CONTENT_SIGNAL_VALUE = "ai-train=no, search=yes, ai-input=yes";
+
+export const ALLOWED_AI_AND_SEARCH_BOTS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Claude-SearchBot",
+  "Googlebot",
+  "Bingbot",
+] as const;
+
 export function buildRobotsTxt({
   origin,
   allowIndexing,
@@ -15,8 +27,14 @@ export function buildRobotsTxt({
     .flatMap((path) => [`Disallow: ${path}`, `Disallow: ${path}/`])
     .join("\n");
 
-  return `User-agent: *
-Content-Signal: ai-train=no, search=yes, ai-input=no
+  const botBlocks = ALLOWED_AI_AND_SEARCH_BOTS.map(
+    (bot) => `User-agent: ${bot}\nAllow: /\n${disallows}`,
+  ).join("\n\n");
+
+  return `${botBlocks}
+
+User-agent: *
+Content-Signal: ${CONTENT_SIGNAL_VALUE}
 Allow: /
 ${disallows}
 

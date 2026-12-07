@@ -4,6 +4,7 @@ import { LEGAL_CONSTANTS } from "~/content/legal";
 
 const serviceLinks = [
   { to: "/chauffeur-service-lagos", label: "Chauffeur Service Lagos" },
+  { to: "/lagos-airport-transfer", label: "Lagos Airport Transfer" },
   { to: "/?bookingType=AIRPORT_PICKUP", label: "Airport Pickup" },
   { to: "/?bookingType=DAY", label: "Day Rentals" },
   { to: "/?bookingType=NIGHT", label: "Night Service" },
