@@ -65,7 +65,7 @@ export function buildLlmsTxt(origin: string, apiOrigin: string): string {
 
 ## Service Summary
 
-- **Coverage Area:** Lagos, Nigeria only (MMIA Terminal 1 & MMA2, Ikoyi, Victoria Island, Lekki Phase 1 & 2, Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, Festac).
+- **Coverage Area:** All of Lagos State, Nigeria (mainland and island — including MMIA Terminal 1 & MMA2, Ikeja, Ikoyi, Victoria Island, Lekki, Ajah, Surulere, Yaba, Festac, Ikorodu, Badagry, and Epe).
 - **Booking Types (Africa/Lagos timezone, WAT / UTC+1):**
   - **Airport Pickup (\`AIRPORT_PICKUP\`):** 24/7 pickup at Murtala Muhammed International Airport (MMIA) to any Lagos drop-off. Minimum 1 hour advance notice, live flight tracking with automatic delay adjustment, and a 40-minute post-landing pickup buffer.
   - **Day Hire (\`DAY\`):** 12-hour chauffeur booking starting between 7:00 AM and 11:00 AM Lagos time (same-day cutoff 11:00 AM).
@@ -79,7 +79,7 @@ export function buildLlmsTxt(origin: string, apiOrigin: string): string {
 ## Key Public Pages
 
 - [Home](${site}/): Overview of Tripdly chauffeur services in Lagos ([Markdown](${site}/index.md))
-- [Lagos Airport Transfer (MMIA)](${site}/lagos-airport-transfer): Pre-booked airport pickups with live flight tracking to Ikoyi, VI, Lekki, and Ikeja ([Markdown](${site}/lagos-airport-transfer.md))
+- [Lagos Airport Transfer (MMIA)](${site}/lagos-airport-transfer): Pre-booked airport pickups with live flight tracking anywhere across Lagos State ([Markdown](${site}/lagos-airport-transfer.md))
 - [Chauffeur Service Lagos](${site}/chauffeur-service-lagos): Daily, full-day, night, corporate, and event chauffeur hire in Lagos ([Markdown](${site}/chauffeur-service-lagos.md))
 - [Search Vehicles](${site}/search): Live browseable catalogue of approved Lagos vehicles and indicative NGN rates ([Markdown](${site}/search.md))
 - [Frequently Asked Questions](${site}/faq): Booking, airport transfer, flight delay, payment, cancellation, and coverage FAQs ([Markdown](${site}/faq.md))
@@ -187,7 +187,7 @@ export function renderPublicPageMarkdown(
         `- **Live flight tracking:** Enter your inbound Lagos flight number and Tripdly tracks delays automatically so your chauffeur adjusts without extra hassle.`,
         `- **Pickup buffer:** 40 minutes post-landing buffer built into every airport pickup.`,
         `- **Advance notice:** Minimum 1 hour before flight arrival; available 24/7.`,
-        `- **Coverage:** All drop-off addresses within Lagos, Nigeria.`,
+        `- **Coverage:** All drop-off addresses anywhere within Lagos State, Nigeria (mainland and island).`,
         `- **Payment:** Upfront itemized NGN pricing via Flutterwave; supports UK, US, EU, Canada Visa/Mastercard and Nigerian payment methods.`,
         `- **Changes & cancellations:** Up to 12 hours before pickup.`,
         ``,
@@ -203,7 +203,7 @@ export function renderPublicPageMarkdown(
         ``,
         `Canonical URL: ${site}/chauffeur-service-lagos`,
         ``,
-        `Hire a vetted private driver and verified air-conditioned sedan, SUV, crossover, or van anywhere in Lagos — Ikoyi, Victoria Island, Lekki, Ikeja, Yaba, Surulere, and beyond.`,
+        `Hire a vetted private driver and verified air-conditioned sedan, SUV, crossover, or van anywhere across Lagos State — mainland and island, including Ikoyi, Victoria Island, Lekki, Ajah, Ikeja, Yaba, Surulere, Ikorodu, Badagry, and Epe.`,
         ``,
         `## Booking Options (Africa/Lagos Timezone)`,
         `- **Day Hire (\`DAY\`):** 12 hours (pickup starts between 7:00 AM and 11:00 AM; same-day cutoff 11:00 AM).`,

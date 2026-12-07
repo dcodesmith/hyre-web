@@ -39,14 +39,14 @@ const AIRPORT_FAQ_ITEMS = [
 ] as const;
 
 const POPULAR_DESTINATIONS = [
-  "Ikoyi",
-  "Victoria Island (VI)",
-  "Lekki Phase 1 & 2",
-  "Ajah",
+  "Ikoyi & Victoria Island",
+  "Lekki & Ajah",
   "Ikeja & GRA",
   "Maryland & Yaba",
-  "Surulere",
+  "Surulere & Apapa",
   "Lagos Island & Festac",
+  "Ikorodu",
+  "Badagry & Epe",
 ] as const;
 
 export const meta = () =>
@@ -140,7 +140,7 @@ export default function LagosAirportTransferPage() {
             </h2>
             <p className="mb-6 text-base leading-relaxed text-gray-700">
               Tripdly airport pickups cover both Terminal 1 (International) and MMA2 (Domestic) with
-              drop-off anywhere within Lagos:
+              drop-off anywhere across Lagos State (mainland and island), including:
             </p>
             <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
               {POPULAR_DESTINATIONS.map((area) => (

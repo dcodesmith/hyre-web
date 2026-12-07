@@ -155,8 +155,8 @@ const HOME_LOCAL_BUSINESS_JSON = serializeStructuredData({
     addressCountry: "NG",
   },
   areaServed: {
-    "@type": "City",
-    name: "Lagos",
+    "@type": "AdministrativeArea",
+    name: "Lagos State, Nigeria",
   },
   currenciesAccepted: "NGN",
   openingHoursSpecification: {
@@ -193,8 +193,8 @@ const HOME_SERVICE_JSON = serializeStructuredData({
     url: SITE_ORIGIN,
   },
   areaServed: {
-    "@type": "City",
-    name: "Lagos",
+    "@type": "AdministrativeArea",
+    name: "Lagos State, Nigeria",
   },
 });
 
@@ -226,8 +226,8 @@ export function ServiceStructuredData({
           url: SITE_ORIGIN,
         },
         areaServed: {
-          "@type": "City",
-          name: "Lagos",
+          "@type": "AdministrativeArea",
+          name: "Lagos State, Nigeria",
         },
       }}
     />

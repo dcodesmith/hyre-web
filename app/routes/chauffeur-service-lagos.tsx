@@ -28,7 +28,7 @@ const CHAUFFEUR_FAQ_ITEMS = [
   {
     question: "Which parts of Lagos do your chauffeurs cover?",
     answer:
-      "Tripdly operates throughout Lagos, Nigeria — including Ikoyi, Victoria Island, Lekki Phase 1 & 2, Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, and Festac.",
+      "Tripdly covers the whole of Lagos State, Nigeria — mainland and island, including Ikoyi, Victoria Island, Lekki, Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, Festac, Ikorodu, Badagry, and Epe.",
   },
   {
     question: "Can I modify, extend, or cancel a confirmed Lagos chauffeur booking?",
@@ -177,7 +177,7 @@ export default function ChauffeurServiceLagosPage() {
             <ul className="grid gap-3 sm:grid-cols-2">
               {[
                 "Exact vehicle selection before you pay",
-                "Verified chauffeurs across Ikoyi, VI, Lekki & Ikeja",
+                "Verified chauffeurs across all of Lagos State",
                 "Itemized NGN breakdown including fees and VAT",
                 "Modify or cancel confirmed bookings up to 12h before pickup",
               ].map((point) => (

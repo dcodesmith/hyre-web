@@ -137,12 +137,12 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
       {
         question: "Which areas in Lagos do you cover?",
         answer:
-          "Tripdly currently serves Lagos, Nigeria — including Murtala Muhammed International Airport (MMIA), Ikoyi, Victoria Island, Lekki (Phase 1 & 2), Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, and Festac.",
+          "Tripdly serves the whole of Lagos State, Nigeria — mainland and island, including Murtala Muhammed International Airport (MMIA), Ikoyi, Victoria Island, Lekki, Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, Festac, Ikorodu, Badagry, and Epe.",
       },
       {
         question: "Do you offer pickups or drop-offs outside Lagos?",
         answer:
-          "Not yet. At launch, all Tripdly pickups and drop-offs — including airport transfers — are strictly within Lagos, Nigeria so we can maintain reliable chauffeur availability and verified vehicle standards.",
+          "Not yet. At launch, all Tripdly pickups and drop-offs — including airport transfers — cover the whole of Lagos State, Nigeria so we can maintain reliable chauffeur availability and verified vehicle standards.",
       },
       {
         question: "Can I make multiple stops during a Day Hire or Full Day booking?",

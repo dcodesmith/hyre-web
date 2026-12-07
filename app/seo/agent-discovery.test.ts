@@ -38,7 +38,7 @@ describe("agent-discovery", () => {
   it("builds llms.txt with accurate Lagos policies, landing pages, and API links", () => {
     const llms = buildLlmsTxt("https://tripdly.com/", "https://api.tripdly.com/");
 
-    expect(llms).toContain("Lagos, Nigeria only");
+    expect(llms).toContain("All of Lagos State, Nigeria");
     expect(llms).toContain("40-minute post-landing pickup buffer");
     expect(llms).toContain("12 hours before pickup");
     expect(llms).toContain("https://tripdly.com/lagos-airport-transfer");
