@@ -76,7 +76,12 @@ export function OnboardingSubmitForm({
   const payoutRows: ReviewRow[] = [
     { label: "Bank name", value: onboarding.bank?.bankName ?? "Verified" },
     { label: "Account number", value: onboarding.bank?.accountNumber ?? "Verified" },
-    { label: "Account name", value: onboarding.bank?.accountName ?? "Verified" },
+    {
+      label: "Account name",
+      value:
+        onboarding.bank?.accountName ??
+        (onboarding.steps.payout === "REVIEW_REQUIRED" ? "Pending review" : "Verified"),
+    },
   ];
 
   const drivingRows: ReviewRow[] = [

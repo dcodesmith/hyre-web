@@ -109,4 +109,15 @@ describe("accountErrorReply", () => {
     });
     expect(accountErrorMessage(error)).toBe("Licence number is invalid.");
   });
+
+  it("maps 429 Too Many Requests to a friendly rate-limit form error", () => {
+    const error = apiError(HTTP_STATUS.TOO_MANY_REQUESTS, "ThrottlerException: Too Many Requests");
+
+    expect(accountErrorReply(error, "INDIVIDUAL")).toEqual({
+      formErrors: ["Too many verification attempts. Please try again later."],
+    });
+    expect(accountErrorMessage(error)).toBe(
+      "Too many verification attempts. Please try again later.",
+    );
+  });
 });

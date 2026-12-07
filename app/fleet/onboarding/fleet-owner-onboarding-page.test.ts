@@ -245,4 +245,42 @@ describe("fleet owner selfie review screens", () => {
     expect(markup).toContain("Bamboo Ventures Ltd");
     expect(markup).toContain("Submit details");
   });
+
+  it("renders Pending review on Step 5 and Submitted under review when bank accountName is null", () => {
+    const stepFiveMarkup = renderOwner({
+      ...reviewingOwner,
+      status: "ACTION_REQUIRED",
+      bank: {
+        bankName: "GTBank",
+        accountName: null,
+        accountNumber: "******6789",
+        verified: false,
+      },
+      steps: {
+        ...reviewingOwner.steps,
+        payout: "REVIEW_REQUIRED",
+        submission: "PENDING",
+      },
+      nextAction: "SUBMIT_ACCOUNT",
+    });
+
+    expect(stepFiveMarkup).toContain("Pending review");
+
+    const underReviewMarkup = renderOwner({
+      ...reviewingOwner,
+      bank: {
+        bankName: "GTBank",
+        accountName: null,
+        accountNumber: "******6789",
+        verified: false,
+      },
+      steps: {
+        ...reviewingOwner.steps,
+        payout: "REVIEW_REQUIRED",
+      },
+    });
+
+    expect(underReviewMarkup).toContain("Bank account");
+    expect(underReviewMarkup).toContain("Submitted");
+  });
 });

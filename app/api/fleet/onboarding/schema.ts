@@ -31,7 +31,7 @@ export const fleetOwnerOnboardingSchema = z.object({
   bank: z
     .object({
       bankName: z.string(),
-      accountName: z.string(),
+      accountName: z.string().nullable(),
       accountNumber: z.string(),
       verified: z.boolean(),
     })
@@ -90,7 +90,7 @@ export const fleetOwnerPayoutVerificationSchema = z.object({
   status: z.enum(["VERIFIED", "REVIEW_REQUIRED"]),
   bank: z.object({
     bankName: z.string(),
-    accountName: z.string(),
+    accountName: z.string().nullable(),
     accountNumber: z.string().nullable(),
     nameMatch: nameMatchSchema.nullable(),
   }),
@@ -115,7 +115,7 @@ export const fleetOwnerAccountVerificationSchema = z.object({
   bank: z
     .object({
       bankName: z.string().nullable(),
-      accountName: z.string(),
+      accountName: z.string().nullable(),
       accountNumber: z.string().nullable(),
       nameMatch: nameMatchSchema.nullable(),
     })
