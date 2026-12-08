@@ -19,12 +19,14 @@ import type { Route } from "./+types/root";
 import appStylesheetUrl from "./app.css?url";
 
 const GOOGLE_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Geist:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
 
 export const links: Route.LinksFunction = () => [
   { rel: "stylesheet", href: appStylesheetUrl },
-  { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
-  { rel: "apple-touch-icon", href: "/apple-touch-icon.svg" },
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+  { rel: "manifest", href: "/site.webmanifest" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -55,6 +57,7 @@ export function Layout({ children }: LayoutProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#000000" />
         {rootData?.sentry ? (
           <meta name="tripdly-sentry" content={JSON.stringify(rootData.sentry)} />
         ) : null}

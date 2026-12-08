@@ -99,7 +99,7 @@ export function CarDetailPage({
       <VehicleStructuredData
         name={carName}
         description={`Book a ${colorPrefix}${carName} with professional chauffeur service in Nigeria. ${vehicleTypeLabel} with ${car.passengerCapacity} passenger capacity.`}
-        image={car.images[0]?.url ?? `${SITE_ORIGIN}/og-image.jpg`}
+        image={car.images[0]?.url ?? `${SITE_ORIGIN}/og-image.png`}
         url={carUrl}
         brand={car.make}
         model={car.model}

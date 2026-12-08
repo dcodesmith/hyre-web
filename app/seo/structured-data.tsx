@@ -144,7 +144,7 @@ const HOME_LOCAL_BUSINESS_JSON = serializeStructuredData({
   name: LEGAL_CONSTANTS.companyName,
   url: SITE_ORIGIN,
   logo: `${SITE_ORIGIN}/logo.svg`,
-  image: `${SITE_ORIGIN}/og-image.jpg`,
+  image: `${SITE_ORIGIN}/og-image.png`,
   description:
     "Chauffeur-driven car hire for airport transfers, corporate travel, day trips, and special occasions in Lagos, Nigeria.",
   telephone: LEGAL_CONSTANTS.supportPhone,
