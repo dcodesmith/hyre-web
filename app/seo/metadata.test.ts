@@ -47,7 +47,7 @@ describe("buildPageMetadata", () => {
   });
 
   it("adds large social-image metadata when a page provides an image", () => {
-    const image = "https://tripdly.com/og-image.jpg";
+    const image = "https://tripdly.com/og-image.png";
     const metadata = buildPageMetadata({
       title: "Tripdly",
       description: "Book a chauffeur-driven vehicle.",
@@ -65,16 +65,16 @@ describe("buildPageMetadata", () => {
       title: "Tripdly",
       description: "Book a chauffeur-driven vehicle.",
       path: "/",
-      image: "/og-image.jpg",
+      image: "/og-image.png",
     });
 
     expect(metadata).toContainEqual({
       property: "og:image",
-      content: "https://tripdly.com/og-image.jpg",
+      content: "https://tripdly.com/og-image.png",
     });
     expect(metadata).toContainEqual({
       name: "twitter:image",
-      content: "https://tripdly.com/og-image.jpg",
+      content: "https://tripdly.com/og-image.png",
     });
   });
 });

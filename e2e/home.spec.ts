@@ -26,7 +26,7 @@ test("renders crawlable homepage metadata and booking controls", async ({ page }
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
-    "https://tripdly.com/og-image.jpg",
+    "https://tripdly.com/og-image.png",
   );
 
   const searchForm = page.locator('form[action="/search"]');

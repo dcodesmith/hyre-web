@@ -14,7 +14,7 @@ export const meta = () =>
     description:
       "Book chauffeur-driven cars in Lagos, Nigeria from verified fleet owners. SUVs, sedans and luxury vehicles for day trips, airport pickups and special events.",
     path: "/",
-    image: `${SITE_ORIGIN}/og-image.jpg`,
+    image: `${SITE_ORIGIN}/og-image.png`,
   });
 
 export const links: Route.LinksFunction = () => [

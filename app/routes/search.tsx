@@ -29,7 +29,7 @@ export function meta({ loaderData, location }: Route.MetaArgs) {
     title,
     description,
     path: "/search",
-    image: `${SITE_ORIGIN}/og-image.jpg`,
+    image: `${SITE_ORIGIN}/og-image.png`,
   });
 
   const pagination = loaderData?.result?.pagination;

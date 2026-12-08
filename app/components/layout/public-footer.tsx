@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Link } from "react-router";
+import { TripdlyLogo } from "~/components/layout/tripdly-logo";
 import { LEGAL_CONSTANTS } from "~/content/legal";
 
 const serviceLinks = [
@@ -196,10 +197,8 @@ export function PublicFooter({ isCarDetailPage = false }: { readonly isCarDetail
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex max-w-[500px] flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <p translate="no" className="font-brand text-[30px] leading-9 font-bold text-white">
-                {LEGAL_CONSTANTS.companyName}
-              </p>
+            <div className="flex flex-col gap-3">
+              <TripdlyLogo className="h-8 w-auto text-white" label={LEGAL_CONSTANTS.companyName} />
               <p>
                 {LEGAL_CONSTANTS.companyName} offers professional chauffeur services across Nigeria
                 with a diverse fleet of luxury sedans, executive SUVs, and budget-friendly vehicles.

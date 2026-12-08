@@ -55,7 +55,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     title: `${carName} in Lagos | Tripdly`,
     description: `Book a ${colorPrefix}${carName} with professional chauffeur service in Lagos, Nigeria. ${vehicleTypeLabel} from ${formatCurrency(car.dayRate)}/day for trips, airport pickups and events.`,
     path: `/cars/${generateCarSlug(car)}`,
-    image: car.images[0]?.url ?? `${SITE_ORIGIN}/og-image.jpg`,
+    image: car.images[0]?.url ?? `${SITE_ORIGIN}/og-image.png`,
   });
 }
 
