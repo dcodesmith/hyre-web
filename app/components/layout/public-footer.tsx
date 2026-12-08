@@ -198,12 +198,15 @@ export function PublicFooter({ isCarDetailPage = false }: { readonly isCarDetail
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex max-w-[500px] flex-col gap-6">
             <div className="flex flex-col gap-3">
-              <TripdlyLogo className="h-8 w-auto text-white" label={LEGAL_CONSTANTS.companyName} />
+              <TripdlyLogo
+                className="h-8 w-auto self-start text-white"
+                label={LEGAL_CONSTANTS.companyName}
+              />
               <p>
-                {LEGAL_CONSTANTS.companyName} offers professional chauffeur services across Nigeria
-                with a diverse fleet of luxury sedans, executive SUVs, and budget-friendly vehicles.
-                Whether you need airport pickup, full-day charter, or hourly rentals, our vetted
-                drivers ensure safe, comfortable, and reliable transportation.
+                {LEGAL_CONSTANTS.companyName} offers professional chauffeur services across Lagos
+                with verified Standard, Executive, Luxury, and Ultra Luxury sedans, SUVs,
+                crossovers, and vans. Whether you need airport pickup, day hire, night service, or
+                full-day charter, vetted chauffeurs deliver safe, comfortable, and reliable travel.
               </p>
             </div>
             <p className="flex items-center gap-2">
