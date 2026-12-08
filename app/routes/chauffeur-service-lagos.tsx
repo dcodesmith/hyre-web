@@ -28,7 +28,7 @@ const CHAUFFEUR_FAQ_ITEMS = [
   {
     question: "Which parts of Lagos do your chauffeurs cover?",
     answer:
-      "Tripdly covers the whole of Lagos State, Nigeria — mainland and island, including Ikoyi, Victoria Island, Lekki, Ajah, Ikeja, Maryland, Yaba, Surulere, Lagos Island, Apapa, Festac, Ikorodu, Badagry, and Epe.",
+      "Tripdly covers all of Lagos State, Nigeria — both mainland and island — for pickups, multi-stop itineraries, and airport transfers.",
   },
   {
     question: "Can I modify, extend, or cancel a confirmed Lagos chauffeur booking?",
@@ -87,9 +87,9 @@ export default function ChauffeurServiceLagosPage() {
       <FaqStructuredData items={CHAUFFEUR_FAQ_ITEMS} />
 
       <div className="flex flex-col gap-16 py-10 md:py-16">
-        <section className="mx-auto max-w-4xl px-4 text-center">
+        <section className="mx-auto w-full max-w-4xl px-4 text-center">
           <p className="mb-3 text-sm font-semibold tracking-wide text-gray-600 uppercase">
-            Ikoyi · Victoria Island · Lekki · Ikeja · All of Lagos
+            Lagos State, Nigeria · Mainland &amp; Island
           </p>
           <h1 className="mb-6 text-4xl font-bold text-gray-900 md:text-5xl">
             Chauffeur-Driven Car Hire in Lagos
@@ -112,7 +112,7 @@ export default function ChauffeurServiceLagosPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4">
+        <section className="mx-auto w-full max-w-6xl px-4">
           <h2 className="mb-6 text-center text-2xl font-bold text-gray-900 md:text-3xl">
             Flexible Lagos Chauffeur Options
           </h2>
@@ -136,7 +136,7 @@ export default function ChauffeurServiceLagosPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4">
+        <section className="mx-auto w-full max-w-6xl px-4">
           <div className="grid gap-6 md:grid-cols-3">
             <Card>
               <CardHeader>
@@ -151,7 +151,7 @@ export default function ChauffeurServiceLagosPage() {
             <Card>
               <CardHeader>
                 <ShieldCheck className="mb-2 size-6 text-gray-900" aria-hidden="true" />
-                <CardTitle>Verified Fleet Owners &amp; Drivers</CardTitle>
+                <CardTitle>Verified Fleet Owners &amp; Chauffeurs</CardTitle>
                 <CardDescription>
                   Chauffeurs and vehicles undergo identity, licence, and document verification
                   before appearing on Tripdly.
@@ -163,15 +163,15 @@ export default function ChauffeurServiceLagosPage() {
                 <Briefcase className="mb-2 size-6 text-gray-900" aria-hidden="true" />
                 <CardTitle>Upfront Online Checkout</CardTitle>
                 <CardDescription>
-                  No guesswork or cash haggling. Pay securely online with international Visa or
-                  Mastercard or Nigerian payment methods via Flutterwave.
+                  No guesswork or cash haggling. See the complete itemized NGN total before paying
+                  securely online via Flutterwave.
                 </CardDescription>
               </CardHeader>
             </Card>
           </div>
         </section>
 
-        <section className="mx-auto max-w-4xl px-4">
+        <section className="mx-auto w-full max-w-4xl px-4">
           <div className="mb-10 rounded-2xl border bg-gray-50 p-8">
             <h2 className="mb-4 text-2xl font-bold text-gray-900">Why Travellers Choose Tripdly</h2>
             <ul className="grid gap-3 sm:grid-cols-2">

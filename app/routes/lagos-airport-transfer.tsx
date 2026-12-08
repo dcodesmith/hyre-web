@@ -16,10 +16,9 @@ const AIRPORT_BREADCRUMBS = [
 
 const AIRPORT_FAQ_ITEMS = [
   {
-    question:
-      "How do I book a safe airport pickup from Murtala Muhammed Airport to Ikoyi, VI, or Lekki?",
+    question: "How do I book an airport pickup from Murtala Muhammed International Airport (MMIA)?",
     answer:
-      "Select Airport Pickup on Tripdly, enter your inbound Lagos (MMIA / LOS) flight number and your Lagos drop-off address, choose your preferred vetted SUV or sedan, and pay securely online before you fly.",
+      "Select Airport Pickup on Tripdly, enter your inbound Lagos (MMIA / LOS) flight number and drop-off address anywhere in Lagos State, choose your verified vehicle, and pay securely online before you fly.",
   },
   {
     question: "What happens if my flight into Lagos is delayed?",
@@ -29,31 +28,27 @@ const AIRPORT_FAQ_ITEMS = [
   {
     question: "Which Lagos airport terminals do you cover?",
     answer:
-      "We operate 24/7 across Murtala Muhammed International Airport (MMIA), covering international arrivals (Terminal 1 & New International Terminal) and domestic arrivals (MMA2), with drop-offs anywhere in Lagos.",
+      "We operate 24/7 across Murtala Muhammed International Airport (MMIA), covering international arrivals (Terminal 1 & New International Terminal) and domestic arrivals (MMA2), with drop-offs anywhere in Lagos State.",
   },
   {
-    question: "Can I pay with a UK, US, European, or Canadian card before departing?",
+    question: "How does online payment work before I arrive?",
     answer:
-      "Yes. Tripdly displays an exact upfront NGN breakdown before checkout — including base rate, optional add-ons, platform fee, and VAT — and accepts international Visa and Mastercard cards as well as local cards and bank transfers via Flutterwave.",
+      "Tripdly displays an exact upfront NGN breakdown before checkout — including base rate, optional add-ons, platform fee, and VAT — and processes card and bank transfer payments securely online via Flutterwave.",
   },
 ] as const;
 
-const POPULAR_DESTINATIONS = [
-  "Ikoyi & Victoria Island",
-  "Lekki & Ajah",
-  "Ikeja & GRA",
-  "Maryland & Yaba",
-  "Surulere & Apapa",
-  "Lagos Island & Festac",
-  "Ikorodu",
-  "Badagry & Epe",
+const AIRPORT_HIGHLIGHTS = [
+  "Terminal 1, New International Terminal & MMA2 arrivals",
+  "Direct drop-offs anywhere across Lagos State — mainland and island",
+  "Automatic pickup adjustment when inbound flights are delayed",
+  "40-minute post-landing pickup buffer built into every booking",
 ] as const;
 
 export const meta = () =>
   buildPageMetadata({
     title: "Lagos Airport Transfer (MMIA / LOS) — Vetted Chauffeur Pickups | Tripdly",
     description:
-      "Pre-book a vetted chauffeur and AC SUV or sedan from Murtala Muhammed International Airport (MMIA) to Ikoyi, Victoria Island, Lekki, or Ikeja with live flight tracking and upfront pricing.",
+      "Pre-book a vetted chauffeur and verified SUV, sedan, crossover, or van from Murtala Muhammed International Airport (MMIA) to anywhere in Lagos State with live flight tracking and upfront NGN pricing.",
     path: "/lagos-airport-transfer",
   });
 
@@ -66,13 +61,13 @@ export default function LagosAirportTransferPage() {
       <ServiceStructuredData
         name="Lagos Airport Transfer (Murtala Muhammed International Airport)"
         serviceType="Airport Transfer Service"
-        description="24/7 pre-booked chauffeur pickups from Murtala Muhammed International Airport (MMIA / LOS) to Ikoyi, Victoria Island, Lekki, Ikeja, and all areas of Lagos with live flight tracking and upfront NGN pricing."
+        description="24/7 pre-booked chauffeur pickups from Murtala Muhammed International Airport (MMIA / LOS) to any address across Lagos State with live flight tracking and upfront NGN pricing."
         url={`${SITE_ORIGIN}/lagos-airport-transfer`}
       />
       <FaqStructuredData items={AIRPORT_FAQ_ITEMS} />
 
       <div className="flex flex-col gap-16 py-10 md:py-16">
-        <section className="mx-auto max-w-4xl px-4 text-center">
+        <section className="mx-auto w-full max-w-4xl px-4 text-center">
           <p className="mb-3 text-sm font-semibold tracking-wide text-gray-600 uppercase">
             Murtala Muhammed International Airport (MMIA / LOS)
           </p>
@@ -80,9 +75,9 @@ export default function LagosAirportTransferPage() {
             Lagos Airport Pickups Without the Haggling
           </h1>
           <p className="mx-auto mb-8 max-w-3xl text-lg leading-relaxed text-gray-700 md:text-xl">
-            Flying into Lagos from the UK, US, Europe, Canada, or within Nigeria? Pre-book a vetted
-            chauffeur and clean, air-conditioned SUV or sedan before you board. We track your flight
-            in real time and wait at arrivals.
+            Flying into Lagos? Pre-book a vetted chauffeur and verified SUV, sedan, crossover, or
+            van before you board. We track your inbound flight in real time and take you straight to
+            any address across Lagos State.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Button asChild size="lg" className="rounded-full">
@@ -97,7 +92,7 @@ export default function LagosAirportTransferPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4">
+        <section className="mx-auto w-full max-w-6xl px-4">
           <div className="grid gap-6 md:grid-cols-3">
             <Card>
               <CardHeader>
@@ -115,7 +110,7 @@ export default function LagosAirportTransferPage() {
                 <CardTitle>Vetted Chauffeurs &amp; Verified Vehicles</CardTitle>
                 <CardDescription>
                   Every fleet owner, vehicle, and chauffeur is verified before approval. Travel in
-                  air-conditioned Standard, Executive, Luxury, or Ultra Luxury sedans and SUVs.
+                  Standard, Executive, Luxury, or Ultra Luxury sedans, SUVs, crossovers, and vans.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -124,39 +119,39 @@ export default function LagosAirportTransferPage() {
                 <Clock className="mb-2 size-6 text-gray-900" aria-hidden="true" />
                 <CardTitle>Upfront Pricing &amp; 24/7 Arrivals</CardTitle>
                 <CardDescription>
-                  See the complete NGN total before paying online via Flutterwave (international
-                  Visa/Mastercard accepted). Minimum 1 hour advance notice; modify or cancel up to
-                  12 hours before pickup.
+                  See the complete NGN total before paying online via Flutterwave. Minimum 1 hour
+                  advance notice; update drop-off details or cancel up to 12 hours before pickup.
                 </CardDescription>
               </CardHeader>
             </Card>
           </div>
         </section>
 
-        <section className="mx-auto max-w-5xl px-4">
+        <section className="mx-auto w-full max-w-5xl px-4">
           <div className="rounded-2xl border bg-gray-50 p-8">
             <h2 className="mb-4 text-2xl font-bold text-gray-900 md:text-3xl">
-              Direct Airport Drop-Offs Across Lagos
+              All of Lagos, Straight from Arrivals
             </h2>
             <p className="mb-6 text-base leading-relaxed text-gray-700">
-              Tripdly airport pickups cover both Terminal 1 (International) and MMA2 (Domestic) with
-              drop-off anywhere across Lagos State (mainland and island), including:
+              Tripdly airport pickups serve international and domestic arrivals at Murtala Muhammed
+              International Airport (MMIA / LOS), with direct drop-offs across the whole of Lagos
+              State — mainland and island.
             </p>
-            <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-              {POPULAR_DESTINATIONS.map((area) => (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {AIRPORT_HIGHLIGHTS.map((highlight) => (
                 <li
-                  key={area}
+                  key={highlight}
                   className="flex items-center gap-2 text-sm font-medium text-gray-800"
                 >
                   <CheckCircle2 className="size-4 shrink-0 text-gray-900" aria-hidden="true" />
-                  <span>{area}</span>
+                  <span>{highlight}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section className="mx-auto max-w-4xl px-4">
+        <section className="mx-auto w-full max-w-4xl px-4">
           <h2 className="mb-6 text-2xl font-bold text-gray-900 md:text-3xl">
             Lagos Airport Pickup FAQs
           </h2>
