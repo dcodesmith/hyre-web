@@ -178,6 +178,8 @@ const bookingDetailFlightSchema = z.object({
   estimatedArrival: isoDateSchema.nullish(),
   actualArrival: isoDateSchema.nullish(),
   delayMinutes: z.number().int().nullish(),
+  arrivalTerminal: z.string().nullish(),
+  arrivalGate: z.string().nullish(),
   aircraftType: z.string().nullish(),
   registration: z.string().nullish(),
 });
@@ -224,6 +226,7 @@ const bookingDetailResponseSchema = z.object({
     })
     .nullish(),
   flight: bookingDetailFlightSchema.nullish(),
+  flightNumber: z.string().nullish(),
   legs: z.array(bookingDetailLegSchema),
   canEdit: z.boolean(),
   canCancel: z.boolean(),

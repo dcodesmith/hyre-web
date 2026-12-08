@@ -71,6 +71,13 @@ function SearchFormFields({
   const { bookingType, flightNumber, fromDate, pickupTime, toDate } = state;
   const isAirportPickup = bookingType === AIRPORT_PICKUP_BOOKING_TYPE;
   const isNight = bookingType === NIGHT_BOOKING_TYPE;
+  const isAirportSubmitBlocked =
+    isAirportPickup &&
+    Boolean(
+      airportPickup.isValidatingFlight ||
+        airportPickup.flightError ||
+        (flightNumber.trim().length > 0 && !isCompleteFlightNumber(flightNumber)),
+    );
 
   const lookupFlight = (value: string, date: Date | undefined) => {
     if (date && isCompleteFlightNumber(value)) {
@@ -143,7 +150,13 @@ function SearchFormFields({
       method="get"
       action="/search"
       className="font-search w-full text-left"
-      onSubmit={onSearchComplete}
+      onSubmit={(event) => {
+        if (isAirportSubmitBlocked) {
+          event.preventDefault();
+          return;
+        }
+        onSearchComplete?.();
+      }}
     >
       <input type="hidden" name="bookingType" value={bookingType} />
       {fromDate ? <input type="hidden" name="from" value={formatZonedDate(fromDate)} /> : null}
@@ -177,6 +190,8 @@ function SearchFormFields({
                 fallbackDate={fallbackDate}
                 validatedFlight={airportPickup.flight}
                 flightError={airportPickup.flightError}
+                flightWarning={airportPickup.flightWarning}
+                isValidatingFlight={airportPickup.isValidatingFlight}
                 onFromDateChange={handleFromDateChange}
                 onFlightNumberChange={handleFlightNumberChange}
                 onFlightNumberBlur={handleFlightNumberBlur}
@@ -195,7 +210,7 @@ function SearchFormFields({
                 }
               />
             )}
-            <SearchButton isCompact />
+            <SearchButton isCompact disabled={isAirportSubmitBlocked} />
           </div>
         ) : (
           <>
@@ -208,6 +223,8 @@ function SearchFormFields({
                 fallbackDate={fallbackDate}
                 validatedFlight={airportPickup.flight}
                 flightError={airportPickup.flightError}
+                flightWarning={airportPickup.flightWarning}
+                isValidatingFlight={airportPickup.isValidatingFlight}
                 onFromDateChange={handleFromDateChange}
                 onFlightNumberChange={handleFlightNumberChange}
                 onFlightNumberBlur={handleFlightNumberBlur}
@@ -226,7 +243,7 @@ function SearchFormFields({
                 }
               />
             )}
-            <SearchButton isCompact={false} />
+            <SearchButton isCompact={false} disabled={isAirportSubmitBlocked} />
           </>
         )}
       </div>

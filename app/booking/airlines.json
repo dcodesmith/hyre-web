@@ -45,12 +45,12 @@
   },
   {
     "id": "1781",
-    "name": "Cimber Air",
+    "name": "Ibom Air",
     "alias": "\\N",
     "iata": "QI",
-    "icao": "CIM",
-    "callsign": "CIMBER",
-    "country": "Denmark",
+    "icao": "IAN",
+    "callsign": "IBOM",
+    "country": "Nigeria",
     "active": "Y",
     "fliestoNigeria": true
   },
@@ -183,14 +183,14 @@
     "icao": "NLY",
     "callsign": "FLYNIKI",
     "country": "Austria",
-    "active": "Y",
-    "fliestoNigeria": true
+    "active": "N",
+    "fliestoNigeria": false
   },
   {
     "id": "3826",
     "name": "Overland Airways",
     "alias": "\\N",
-    "iata": "OJ",
+    "iata": "OF",
     "icao": "OLA",
     "callsign": "OVERLAND",
     "country": "Nigeria",
@@ -216,8 +216,8 @@
     "icao": "RPA",
     "callsign": "BRICKYARD",
     "country": "United States",
-    "active": "Y",
-    "fliestoNigeria": true
+    "active": "N",
+    "fliestoNigeria": false
   },
   {
     "id": "4248",
@@ -309,11 +309,11 @@
   },
   {
     "id": "5335",
-    "name": "Virgin Nigeria Airways",
+    "name": "ValueJet",
     "alias": "\\N",
     "iata": "VK",
-    "icao": "VGN",
-    "callsign": "VIRGIN NIGERIA",
+    "icao": "FVJ",
+    "callsign": "VALUEJET",
     "country": "Nigeria",
     "active": "Y",
     "fliestoNigeria": true
@@ -342,23 +342,23 @@
   },
   {
     "id": "11838",
-    "name": "Arik Niger",
-    "alias": "",
+    "name": "Green Africa",
+    "alias": "\\N",
     "iata": "Q9",
-    "icao": "NAK",
-    "callsign": "",
-    "country": "Niger",
+    "icao": "GWG",
+    "callsign": "GREEN AFRICA",
+    "country": "Nigeria",
     "active": "Y",
     "fliestoNigeria": true
   },
   {
     "id": "19827",
-    "name": "Regionalia Chile",
-    "alias": "Regionalia Chile",
+    "name": "Dana Air",
+    "alias": "\\N",
     "iata": "9J",
-    "icao": "CR1",
-    "callsign": "",
-    "country": "Chile",
+    "icao": "DAN",
+    "callsign": "DANACO",
+    "country": "Nigeria",
     "active": "Y",
     "fliestoNigeria": true
   },
@@ -403,6 +403,72 @@
     "icao": "APK",
     "callsign": "AIR PEACE",
     "country": "Nigeria",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19867",
+    "name": "Aero Contractors",
+    "alias": "\\N",
+    "iata": "N2",
+    "icao": "NIG",
+    "callsign": "AEROLINE",
+    "country": "Nigeria",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19868",
+    "name": "Max Air",
+    "alias": "\\N",
+    "iata": "VM",
+    "icao": "NGL",
+    "callsign": "MAXAIR NIGERIA",
+    "country": "Nigeria",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19869",
+    "name": "United Nigeria Airlines",
+    "alias": "\\N",
+    "iata": "UN",
+    "icao": "NUA",
+    "callsign": "UNITED NIGERIA",
+    "country": "Nigeria",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19870",
+    "name": "Rano Air",
+    "alias": "\\N",
+    "iata": "R4",
+    "icao": "RAN",
+    "callsign": "RANO AIR",
+    "country": "Nigeria",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19871",
+    "name": "Swiss International Air Lines",
+    "alias": "\\N",
+    "iata": "LX",
+    "icao": "SWR",
+    "callsign": "SWISS",
+    "country": "Switzerland",
+    "active": "Y",
+    "fliestoNigeria": true
+  },
+  {
+    "id": "19872",
+    "name": "Brussels Airlines",
+    "alias": "\\N",
+    "iata": "SN",
+    "icao": "BEL",
+    "callsign": "BEELINE",
+    "country": "Belgium",
     "active": "Y",
     "fliestoNigeria": true
   }

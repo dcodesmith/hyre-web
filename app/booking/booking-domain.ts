@@ -299,6 +299,8 @@ function createFlightView(flight: BookingDetailFlight) {
     actualArrivalLabel: flight.actualArrival ? formatFlightTime(flight.actualArrival) : null,
     delayMinutes:
       flight.delayMinutes != null && flight.delayMinutes > 0 ? flight.delayMinutes : null,
+    arrivalTerminal: flight.arrivalTerminal?.trim() || null,
+    arrivalGate: flight.arrivalGate?.trim() || null,
     aircraftType: flight.aircraftType ?? null,
     registration: flight.registration ?? null,
   };
@@ -355,6 +357,10 @@ export function BookingDomain(booking: BookingDetail, now = new Date()) {
     flight:
       booking.type === AIRPORT_PICKUP_BOOKING_TYPE && booking.flight
         ? createFlightView(booking.flight)
+        : null,
+    flightNumber:
+      booking.type === AIRPORT_PICKUP_BOOKING_TYPE
+        ? (booking.flight?.flightNumber ?? booking.flightNumber ?? null)
         : null,
     payment: {
       ...payment,

@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 import { EMAIL_INVALID_ERROR } from "~/auth/auth-form-schema";
-import { normalizeFlightNumber } from "~/booking/airport-pickup";
+import {
+  bufferedDriveMinutes,
+  formatLagosClock,
+  normalizeFlightNumber,
+} from "~/booking/airport-pickup";
 import { parsePickupClock } from "~/booking/pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
@@ -98,6 +102,8 @@ function buildBookingFormSchema(isGuest: boolean) {
       to: calendarDateSchema,
       pickupTime: z.string().optional(),
       flightNumber: z.string().optional(),
+      flightArrivalTime: z.iso.datetime({ offset: true }).optional(),
+      driveTimeMinutes: z.coerce.number().int().positive().max(1440).optional(),
       pickupAddress: z.string().trim().max(256).optional(),
       dropOffAddress: z.string().optional(),
       sameLocation: z.enum(["true", "false"]),
@@ -196,12 +202,15 @@ export function resolveCreatePickupTime(bookingType: BookingType, pickupTime: st
   return bookingType === AIRPORT_PICKUP_BOOKING_TYPE ? AIRPORT_PICKUP_TIME : "";
 }
 
-const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
+const AIRPORT_PICKUP_BUFFER_MS = 40 * MS_PER_MINUTE;
+const DEFAULT_AIRPORT_DRIVE_MINUTES = 60;
 
 type BookingWindowInput = Pick<
   CreateBookingFormValue,
-  "bookingType" | "from" | "to" | "pickupTime"
+  "bookingType" | "from" | "to" | "pickupTime" | "flightArrivalTime" | "driveTimeMinutes"
 >;
 
 function calendarDaySpan(from: string, to: string) {
@@ -265,6 +274,18 @@ function fullDayApiWindow(value: BookingWindowInput) {
 }
 
 function airportApiWindow(value: BookingWindowInput) {
+  if (value.flightArrivalTime) {
+    const arrival = new Date(value.flightArrivalTime);
+    if (!Number.isNaN(arrival.getTime())) {
+      const start = new Date(arrival.getTime() + AIRPORT_PICKUP_BUFFER_MS);
+      const driveMinutes = value.driveTimeMinutes
+        ? bufferedDriveMinutes(value.driveTimeMinutes)
+        : DEFAULT_AIRPORT_DRIVE_MINUTES;
+      const end = new Date(start.getTime() + driveMinutes * MS_PER_MINUTE);
+      return toIsoWindow(start, end);
+    }
+  }
+
   const start = parseZonedCalendarDate(value.from);
   const endDay = parseZonedCalendarDate(value.to);
 
@@ -302,12 +323,19 @@ export function toPricingPreviewBody(value: BookingPricingInput) {
     return null;
   }
 
+  const derivedPickupTime =
+    value.bookingType === AIRPORT_PICKUP_BOOKING_TYPE && value.flightArrivalTime
+      ? formatLagosClock(
+          new Date(new Date(value.flightArrivalTime).getTime() + AIRPORT_PICKUP_BUFFER_MS),
+        )
+      : resolveCreatePickupTime(value.bookingType, value.pickupTime);
+
   return {
     carId: value.carId,
     bookingType: value.bookingType,
     startDate: window.startDate,
     endDate: window.endDate,
-    pickupTime: resolveCreatePickupTime(value.bookingType, value.pickupTime),
+    pickupTime: derivedPickupTime,
     addonIds: [...(value.addonIds ?? [])],
     requiresFullTank: false,
     useCredits: value.useCredits ?? 0,
@@ -342,6 +370,7 @@ export function toCreateBookingBody(
 
   if (value.bookingType === AIRPORT_PICKUP_BOOKING_TYPE && value.flightNumber) {
     body.flightNumber = normalizeFlightNumber(value.flightNumber);
+    body.flightDate = value.from;
   }
 
   if (value.name && value.email && value.phoneNumber && value.phoneVerificationToken) {

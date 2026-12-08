@@ -152,7 +152,7 @@ export function useCarBookingCard({
   );
   const nightHelper = nightBookingHelperText(bookingType, totalUnits);
   const showDropOff = isAirportPickup || !sameLocation;
-  const pickupIsReadOnly = isAirportPickup && pickupAddress.length > 0;
+  const pickupIsReadOnly = isAirportPickup;
 
   const commitBookingFields = (overrides: QueryOverrides) => {
     navigate(
@@ -236,14 +236,17 @@ export function useCarBookingCard({
       return;
     }
 
-    commitBookingFields({ flightNumber: normalized });
+    const flightChanged = normalized !== normalizeFlightNumber(query.search.flightNumber ?? "");
+    commitBookingFields({
+      flightNumber: normalized,
+      ...(flightChanged ? { pickupAddress: null } : {}),
+    });
     searchFlight(normalized, formatZonedDate(fromDate));
   };
 
   const handleFlightNumberChange = (value: string) => {
     setFlightNumber(value);
     resetFlight();
-    resetDuration();
   };
 
   const handlePickupAddressSelect = (address: string) => {

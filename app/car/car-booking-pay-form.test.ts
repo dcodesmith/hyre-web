@@ -230,4 +230,37 @@ describe("CarBookingPayForm credits", () => {
     expect(markup).toContain("Referral discount");
     expect(markup).toContain("Referral credit");
   });
+
+  it("blocks Pay Now for airport pickup until flight validation succeeds", () => {
+    const blocked = renderToStaticMarkup(
+      createElement(CarBookingPayForm, {
+        carId: "018f47a2-7b3c-7d4e-8f90-1234567890ab",
+        bookingType: "AIRPORT_PICKUP",
+        from: "2026-09-01",
+        to: "2026-09-01",
+        pickupTime: "",
+        flightNumber: "BA74",
+        pickupAddress: "Murtala Muhammed International Airport, Lagos",
+        dropOffAddress: "Victoria Island, Lagos",
+        sameLocation: false,
+        addons: [],
+        selectedAddonIds: [],
+        useCredits: 0,
+        onAddonSelectionChange: () => undefined,
+        cost,
+        preview,
+        pricingError: null,
+        isPricingLoading: false,
+        price: null,
+        schedule: null,
+        credits: null,
+        tripArrivalTime: null,
+        tripDuration: null,
+        tripDurationError: null,
+        isFlightReady: false,
+      }),
+    );
+
+    expect(blocked).toContain('disabled=""');
+  });
 });

@@ -414,6 +414,15 @@ export function CarBookingCard({
           }
           tripDuration={card.isAirportPickup ? airportPickup.tripDuration : null}
           tripDurationError={card.isAirportPickup ? airportPickup.tripDurationError : null}
+          isFlightReady={
+            !card.isAirportPickup ||
+            Boolean(
+              airportPickup.flight &&
+                !airportPickup.flightError &&
+                !airportPickup.isValidatingFlight &&
+                !airportPickup.tripDurationError,
+            )
+          }
         />
       </div>
     </>

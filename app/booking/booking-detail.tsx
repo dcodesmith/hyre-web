@@ -1,10 +1,16 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plane } from "lucide-react";
 import { Link } from "react-router";
 
 import type { BookingDetail } from "~/api/bookings/schema";
 import { authPath } from "~/auth/referer";
 import { BookingCancelCard } from "~/booking/booking-cancel";
 import { BookingChauffeurCard } from "~/booking/booking-chauffeur-card";
+import {
+  DetailCard,
+  DetailCardBody,
+  DetailCardHeader,
+  DetailCardIcon,
+} from "~/booking/booking-detail-card";
 import { BookingDomain } from "~/booking/booking-domain";
 import { BookingFlightCard } from "~/booking/booking-flight-card";
 import { BookingHeader } from "~/booking/booking-header";
@@ -122,7 +128,23 @@ export function BookingDetailPage({
 
           <div className="space-y-4">
             <BookingChauffeurCard booking={booking} />
-            {booking.flight ? <BookingFlightCard flight={booking.flight} /> : null}
+            {booking.flight ? (
+              <BookingFlightCard flight={booking.flight} />
+            ) : booking.flightNumber ? (
+              <DetailCard>
+                <DetailCardHeader>
+                  <DetailCardIcon>
+                    <Plane aria-hidden="true" />
+                  </DetailCardIcon>
+                  Flight Information
+                </DetailCardHeader>
+                <DetailCardBody>
+                  <p className="text-lg font-bold break-words text-slate-900">
+                    {booking.flightNumber}
+                  </p>
+                </DetailCardBody>
+              </DetailCard>
+            ) : null}
             <BookingPaymentCard payment={booking.payment} receiptPath={receiptPath} />
           </div>
         </div>

@@ -2,7 +2,7 @@ import type { SearchFlight, TripDurationResponse } from "~/api/flights/schema";
 import { type BookingType, NIGHT_BOOKING_TYPE } from "~/booking/types";
 import { SERVICE_TIMEZONE } from "~/time/timezone";
 
-export const FLIGHT_NUMBER_PATTERN = /^[A-Z0-9]{2,3}\d{1,5}$/i;
+export const FLIGHT_NUMBER_PATTERN = /^(?:[A-Z]{2,3}|[A-Z]\d|\d[A-Z])\d{1,5}$/i;
 
 const arrivalTimeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: SERVICE_TIMEZONE,

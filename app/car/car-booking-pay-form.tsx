@@ -17,7 +17,7 @@ import {
   expectedBookingTotalAmount,
 } from "~/booking/booking-estimate";
 import { BookingGuestFields } from "~/booking/booking-guest-fields";
-import { type BookingType, NIGHT_BOOKING_TYPE } from "~/booking/types";
+import { AIRPORT_PICKUP_BOOKING_TYPE, type BookingType, NIGHT_BOOKING_TYPE } from "~/booking/types";
 import { CarBookingAddons } from "~/car/car-booking-addons";
 import { CarBookingCheckout } from "~/car/car-booking-checkout";
 
@@ -56,6 +56,7 @@ export function CarBookingPayForm({
   tripArrivalTime,
   tripDuration,
   tripDurationError,
+  isFlightReady = true,
 }: {
   readonly carId: string;
   readonly searchId?: string | null;
@@ -82,6 +83,7 @@ export function CarBookingPayForm({
   readonly tripArrivalTime: string | null;
   readonly tripDuration: TripDurationResponse | null;
   readonly tripDurationError: string | null;
+  readonly isFlightReady?: boolean;
 }) {
   const location = useLocation();
   const navigation = useNavigation();
@@ -105,9 +107,11 @@ export function CarBookingPayForm({
   const isPaying = navigation.formMethod === "POST" && isCarBookingSubmit(navigation.formAction);
   const hasResolvedAddresses =
     pickupAddress.trim().length > 0 && (sameLocation || dropOffAddress.trim().length > 0);
+  const hasValidFlight = bookingType !== AIRPORT_PICKUP_BOOKING_TYPE || isFlightReady;
   const canPay =
     canAuthorizeBookingPayment(preview, isPricingLoading, pricingError) &&
     hasResolvedAddresses &&
+    hasValidFlight &&
     phoneVerification.phoneVerified;
   const bookingErrors = [
     ...Object.values(fields).flatMap((field) => field.errors ?? []),
@@ -156,6 +160,16 @@ export function CarBookingPayForm({
           value={bookingType === NIGHT_BOOKING_TYPE ? "11 PM" : pickupTime}
         />
         <input type="hidden" name="flightNumber" value={flightNumber} />
+        {bookingType === AIRPORT_PICKUP_BOOKING_TYPE && tripArrivalTime ? (
+          <input type="hidden" name="flightArrivalTime" value={tripArrivalTime} />
+        ) : null}
+        {bookingType === AIRPORT_PICKUP_BOOKING_TYPE && tripDuration?.durationMinutes ? (
+          <input
+            type="hidden"
+            name="driveTimeMinutes"
+            value={String(tripDuration.durationMinutes)}
+          />
+        ) : null}
         <input type="hidden" name="pickupAddress" value={pickupAddress} />
         <input type="hidden" name="dropOffAddress" value={dropOffAddress} />
         <input type="hidden" name="sameLocation" value={sameLocation ? "true" : "false"} />
