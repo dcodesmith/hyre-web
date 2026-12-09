@@ -100,7 +100,7 @@ function OnboardingHeader({ onboarding }: { readonly onboarding: FleetOwnerOnboa
         <h1 className="text-2xl font-semibold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9 sm:tracking-normal">
           Become a fleet owner
         </h1>
-        <Form method="post" action="/fleet-owner/logout" className="shrink-0">
+        <Form method="post" action="/fleet-owner/logout" reloadDocument className="shrink-0">
           <Button type="submit" variant="ghost" size="sm">
             Sign out
           </Button>

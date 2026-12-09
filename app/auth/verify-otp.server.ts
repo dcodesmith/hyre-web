@@ -1,6 +1,6 @@
 import type { SubmissionResult } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
-import { data, redirect } from "react-router";
+import { data, redirect, redirectDocument } from "react-router";
 
 import { ApiRequestError } from "~/api/api.server";
 import { isSecureAuthCookie, sendSignInOtp, verifySignInOtp } from "~/api/auth/auth.server";
@@ -18,6 +18,7 @@ import {
   pendingOtpSetCookie,
   readCookieValue,
 } from "~/auth/pending-otp";
+import { isCameraAllowedPath } from "~/middleware/security.server";
 
 export type OtpVerificationFlow = {
   readonly role: AuthRole | ((pending: PendingOtp) => AuthRole | null);
@@ -150,5 +151,9 @@ export async function handleOtpVerification(request: Request, flow: OtpVerificat
     return verificationFailure(submission, error);
   }
 
-  throw redirect(flow.successRedirect(request), { headers });
+  const destination = flow.successRedirect(request);
+  const destinationPath = new URL(destination, "https://tripdly.com").pathname;
+  throw (isCameraAllowedPath(destinationPath) ? redirectDocument : redirect)(destination, {
+    headers,
+  });
 }

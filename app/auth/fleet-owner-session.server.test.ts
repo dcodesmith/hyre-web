@@ -40,6 +40,19 @@ describe("fleet-owner session guards", () => {
 
     expect(response).toBeInstanceOf(Response);
     expect((response as Response).headers.get("location")).toBe("/fleet-owner/cars");
+    expect((response as Response).headers.get("x-remix-reload-document")).toBeNull();
+  });
+
+  it("reloads the document when redirecting signed-in fleet owners directly to onboarding", async () => {
+    readAuthSessionUser.mockResolvedValue(fleetOwner);
+
+    const response = await redirectAuthenticatedFleetOwner(
+      new Request("https://tripdly.com/fleet-owner/login?redirectTo=%2Ffleet-owner%2Fonboarding"),
+    ).catch((error: unknown) => error);
+
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("location")).toBe("/fleet-owner/onboarding");
+    expect((response as Response).headers.get("x-remix-reload-document")).toBe("true");
   });
 
   it("redirects other signed-in roles away from fleet login", async () => {
@@ -64,6 +77,21 @@ describe("fleet-owner session guards", () => {
     expect((response as Response).headers.get("location")).toBe(
       "/fleet-owner/login?redirectTo=%2Ffleet-owner%2Fcars%3Fstatus%3DAVAILABLE",
     );
+    expect((response as Response).headers.get("x-remix-reload-document")).toBeNull();
+  });
+
+  it("reloads the document when redirecting unauthenticated users away from fleet-owner onboarding", async () => {
+    readAuthSessionUser.mockResolvedValue(null);
+
+    const response = await requireFleetOwner(
+      new Request("https://tripdly.com/fleet-owner/onboarding"),
+    ).catch((error: unknown) => error);
+
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("location")).toBe(
+      "/fleet-owner/login?redirectTo=%2Ffleet-owner%2Fonboarding",
+    );
+    expect((response as Response).headers.get("x-remix-reload-document")).toBe("true");
   });
 
   it("returns the API session user only for the fleet-owner role", async () => {

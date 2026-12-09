@@ -119,6 +119,7 @@ describe("fleet-owner authentication routes", () => {
     });
     expect(response).toBeInstanceOf(Response);
     expect((response as Response).headers.get("location")).toBe("/fleet-owner/cars");
+    expect((response as Response).headers.get("x-remix-reload-document")).toBeNull();
     expect((response as Response).headers.getSetCookie()).toEqual(
       expect.arrayContaining([
         expect.stringContaining("better-auth.session_token=session-1"),
@@ -158,6 +159,38 @@ describe("fleet-owner authentication routes", () => {
       otp: "123456",
       role: "fleetOwner",
     });
+  });
+
+  it("reloads the document when OTP verification redirects directly to fleet-owner onboarding", async () => {
+    verifySignInOtp.mockResolvedValue({
+      data: {
+        user: {
+          id: "018f47a2-7b3c-7d4e-8f90-123456789461",
+          email: "owner@example.com",
+          roles: ["fleetOwner"],
+        },
+      },
+      status: 200,
+      headers: new Headers(),
+    });
+    const request = new Request(
+      "https://tripdly.com/fleet-owner/verify?redirectTo=%2Ffleet-owner%2Fonboarding",
+      {
+        method: "POST",
+        headers: {
+          Cookie: `fleet_owner_otp_pending=${serializePendingOtp({
+            email: "owner@example.com",
+          })}`,
+        },
+        body: new URLSearchParams({ intent: "verify", code: "123456" }),
+      },
+    );
+
+    const response = await verifyAction(routeArgs(request)).catch((error: unknown) => error);
+
+    expect(response).toBeInstanceOf(Response);
+    expect((response as Response).headers.get("location")).toBe("/fleet-owner/onboarding");
+    expect((response as Response).headers.get("x-remix-reload-document")).toBe("true");
   });
 
   it("does not accept a customer pending OTP on fleet verification", async () => {
