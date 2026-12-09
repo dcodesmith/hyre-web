@@ -81,6 +81,23 @@ export function BookingFlightCard({ flight }: { readonly flight: BookingFlightVi
             ) : null}
           </div>
 
+          {flight.arrivalTerminal || flight.arrivalGate ? (
+            <div className="grid grid-cols-2 gap-3">
+              {flight.arrivalTerminal ? (
+                <div>
+                  <p className="text-xs font-medium text-slate-500 uppercase">Terminal</p>
+                  <p className="text-sm font-semibold text-slate-900">{flight.arrivalTerminal}</p>
+                </div>
+              ) : null}
+              {flight.arrivalGate ? (
+                <div>
+                  <p className="text-xs font-medium text-slate-500 uppercase">Gate</p>
+                  <p className="text-sm font-semibold text-slate-900">{flight.arrivalGate}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {flight.delayMinutes != null ? (
             <div className="rounded border border-orange-200 bg-orange-50 p-4">
               <p className="text-sm text-orange-800">Delayed by {flight.delayMinutes} minutes</p>

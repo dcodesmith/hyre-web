@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import type { SearchFlight, TripDurationResponse } from "~/api/flights/schema";
@@ -36,39 +36,57 @@ export function useAirportPickup({
   const durationFetcher = useFetcher<TripDurationLoaderData>();
   const lastAppliedFlightIdRef = useRef<string | null>(null);
   const lastRequestedKeyRef = useRef<string | null>(null);
+  const lastResolvedKeyRef = useRef<string | null>(null);
+  const lastUrlKeyRef = useRef<string | null>(null);
   const lastDestinationRef = useRef<string | null>(null);
+  const [validatedKey, setValidatedKey] = useState<string | null>(null);
+  const [resolvedDestination, setResolvedDestination] = useState<string | null>(null);
 
   const notifyFlightFound = useEffectEvent((flight: SearchFlight) => {
     onFlightFound?.(flight);
   });
 
-  const requestFlightLookup = useCallback(
-    (nextFlightNumber: string, nextDate: string) => {
-      const normalized = normalizeFlightNumber(nextFlightNumber);
-      lastRequestedKeyRef.current = `${normalized}|${nextDate}`;
-      lastAppliedFlightIdRef.current = null;
-      const params = new URLSearchParams({
-        flightNumber: normalized,
-        date: nextDate,
-      });
-      void flightFetcher.load(`/api/search-flight?${params}`);
-    },
-    [flightFetcher],
-  );
+  const loadFlight = useEffectEvent((nextFlightNumber: string, nextDate: string) => {
+    const normalized = normalizeFlightNumber(nextFlightNumber);
+    const key = `${normalized}|${nextDate}`;
+
+    if (
+      (lastRequestedKeyRef.current === key || lastResolvedKeyRef.current === key) &&
+      (flightFetcher.state !== "idle" || flightFetcher.data?.flight != null)
+    ) {
+      return;
+    }
+
+    lastRequestedKeyRef.current = key;
+    lastResolvedKeyRef.current = null;
+    lastAppliedFlightIdRef.current = null;
+    const params = new URLSearchParams({
+      flightNumber: normalized,
+      date: nextDate,
+    });
+    void flightFetcher.load(`/api/search-flight?${params}`);
+  });
 
   useEffect(() => {
     if (!flightNumber || !date || !isCompleteFlightNumber(flightNumber)) {
+      lastUrlKeyRef.current = null;
       return;
     }
 
     const key = `${normalizeFlightNumber(flightNumber)}|${date}`;
 
-    if (lastRequestedKeyRef.current === key) {
+    if (
+      lastUrlKeyRef.current === key ||
+      lastRequestedKeyRef.current === key ||
+      lastResolvedKeyRef.current === key
+    ) {
+      lastUrlKeyRef.current = key;
       return;
     }
 
-    requestFlightLookup(flightNumber, date);
-  }, [date, flightNumber, requestFlightLookup]);
+    lastUrlKeyRef.current = key;
+    loadFlight(flightNumber, date);
+  }, [date, flightNumber]);
 
   useEffect(() => {
     if (flightFetcher.state !== "idle") {
@@ -83,8 +101,18 @@ export function useAirportPickup({
 
     if (!flight) {
       lastRequestedKeyRef.current = null;
+      lastResolvedKeyRef.current = null;
+      setValidatedKey(null);
       return;
     }
+
+    const requestedKey = lastRequestedKeyRef.current;
+    const requestedDate = requestedKey?.split("|")[1] ?? date;
+    const resolvedKey = requestedDate
+      ? `${normalizeFlightNumber(flight.flightNumber)}|${requestedDate}`
+      : null;
+    lastResolvedKeyRef.current = resolvedKey;
+    setValidatedKey(requestedKey ?? resolvedKey);
 
     if (lastAppliedFlightIdRef.current === flight.flightId) {
       return;
@@ -92,48 +120,70 @@ export function useAirportPickup({
 
     lastAppliedFlightIdRef.current = flight.flightId;
     notifyFlightFound(flight);
-  }, [flightFetcher.data, flightFetcher.state]);
+  }, [date, flightFetcher.data, flightFetcher.state]);
 
   const requestDuration = useEffectEvent((nextDestination: string) => {
     const params = new URLSearchParams({ destination: nextDestination });
     void durationFetcher.load(`/api/calculate-trip-duration?${params}`);
   });
   const clearDuration = useEffectEvent(() => {
-    durationFetcher.reset();
+    if (durationFetcher.data) {
+      durationFetcher.reset();
+    }
   });
 
-  useEffect(() => {
-    const next = destination?.trim();
+  const activeDestination = destination?.trim() ?? "";
 
-    if (!next) {
+  useEffect(() => {
+    if (!activeDestination) {
       lastDestinationRef.current = null;
-      if (durationFetcher.state === "idle" && durationFetcher.data) {
+      setResolvedDestination(null);
+      if (durationFetcher.state === "idle") {
         clearDuration();
       }
       return;
     }
 
-    if (lastDestinationRef.current === next) {
+    if (
+      lastDestinationRef.current === activeDestination &&
+      (durationFetcher.state !== "idle" || durationFetcher.data !== undefined)
+    ) {
       return;
     }
 
-    lastDestinationRef.current = next;
-    requestDuration(next);
-  }, [destination, durationFetcher.data, durationFetcher.state]);
+    lastDestinationRef.current = activeDestination;
+    setResolvedDestination(null);
+    requestDuration(activeDestination);
+  }, [activeDestination, durationFetcher.data, durationFetcher.state]);
+
+  useEffect(() => {
+    if (durationFetcher.state !== "idle" || durationFetcher.data === undefined) {
+      return;
+    }
+
+    setResolvedDestination(lastDestinationRef.current);
+  }, [durationFetcher.data, durationFetcher.state]);
 
   const flightResult = flightFetcher.state === "idle" ? flightFetcher.data : undefined;
-  const durationResult = durationFetcher.state === "idle" ? durationFetcher.data : undefined;
+  const hasResolvedCurrentDuration =
+    Boolean(activeDestination) &&
+    durationFetcher.state === "idle" &&
+    resolvedDestination === activeDestination;
+  const durationResult = hasResolvedCurrentDuration ? durationFetcher.data : undefined;
 
   return {
     searchFlight: (nextFlightNumber: string, nextDate: string) => {
-      requestFlightLookup(nextFlightNumber, nextDate);
+      loadFlight(nextFlightNumber, nextDate);
     },
     resetFlight: () => {
       lastAppliedFlightIdRef.current = null;
       lastRequestedKeyRef.current = null;
+      lastResolvedKeyRef.current = null;
+      setValidatedKey(null);
       flightFetcher.reset();
     },
     isValidatingFlight: flightFetcher.state !== "idle",
+    validatedKey: flightResult?.flight ? validatedKey : null,
     flight: flightResult?.flight ?? null,
     flightError: flightResult?.error ?? null,
     flightWarning: flightResult?.warning ?? null,
@@ -144,14 +194,25 @@ export function useAirportPickup({
         return;
       }
 
+      if (
+        lastDestinationRef.current === next &&
+        resolvedDestination === next &&
+        durationFetcher.data?.duration != null
+      ) {
+        return;
+      }
+
       lastDestinationRef.current = next;
+      setResolvedDestination(null);
       const params = new URLSearchParams({ destination: next });
       void durationFetcher.load(`/api/calculate-trip-duration?${params}`);
     },
     resetDuration: () => {
       lastDestinationRef.current = null;
+      setResolvedDestination(null);
       durationFetcher.reset();
     },
+    isCalculatingDuration: Boolean(activeDestination) && !hasResolvedCurrentDuration,
     tripDuration: durationResult?.duration ?? null,
     tripDurationError: durationResult?.error ?? null,
   };

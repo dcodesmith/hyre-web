@@ -25,6 +25,7 @@ export function guestBookingAsDetail(booking: GuestBookingDetail): BookingDetail
     car: booking.car,
     chauffeur: booking.chauffeur,
     flight: null,
+    flightNumber: booking.flightNumber,
     legs: booking.legs.map((leg) => ({
       ...leg,
       extensions: leg.extensions.map((extension) => ({

@@ -14,6 +14,8 @@ interface AirportSearchFieldsProps {
   readonly fallbackDate: Date;
   readonly validatedFlight: SearchFlight | null;
   readonly flightError: string | null;
+  readonly flightWarning?: string | null;
+  readonly isValidatingFlight?: boolean;
   readonly onFromDateChange: (date: Date | undefined) => void;
   readonly onFlightNumberChange: (value: string) => void;
   readonly onFlightNumberBlur: (value: string) => void;
@@ -30,7 +32,13 @@ interface StandardSearchFieldsProps {
   readonly onPickupTimeChange: (value: string) => void;
 }
 
-export function SearchButton({ isCompact }: { readonly isCompact: boolean }) {
+export function SearchButton({
+  isCompact,
+  disabled = false,
+}: {
+  readonly isCompact: boolean;
+  readonly disabled?: boolean;
+}) {
   const navigation = useNavigation();
   const isSearching = navigation.state !== "idle" && navigation.location?.pathname === "/search";
   const searchButtonText = isSearching ? "Searching…" : "Search";
@@ -39,7 +47,7 @@ export function SearchButton({ isCompact }: { readonly isCompact: boolean }) {
     <Button
       type="submit"
       aria-label={isSearching ? "Searching" : "Search for vehicles"}
-      disabled={isSearching}
+      disabled={isSearching || disabled}
       className={cn(
         "gap-2 rounded-md px-4 text-sm leading-5 font-medium shadow-[0_1px_1px_rgba(0,0,0,0.05)]",
         isCompact ? "h-12 w-[119px] shrink-0" : "h-13 w-full",
@@ -62,6 +70,8 @@ export function AirportSearchFields({
   fallbackDate,
   validatedFlight,
   flightError,
+  flightWarning = null,
+  isValidatingFlight = false,
   onFromDateChange,
   onFlightNumberChange,
   onFlightNumberBlur,
@@ -96,6 +106,8 @@ export function AirportSearchFields({
           fallbackDate={fallbackDate}
           validatedFlight={validatedFlight}
           flightError={flightError}
+          flightWarning={flightWarning}
+          isValidatingFlight={isValidatingFlight}
           onFlightNumberChange={onFlightNumberChange}
           onFlightNumberBlur={onFlightNumberBlur}
           presentation={isCompact ? "compact" : "card"}

@@ -6,7 +6,11 @@ import type { BookingDetail } from "~/api/bookings/schema";
 import { AddressAutocomplete } from "~/booking/address-autocomplete";
 import { BookingTimeSelect } from "~/booking/booking-time-select";
 import { normalizePickupTime } from "~/booking/pickup";
-import { DAY_BOOKING_TYPE, FULL_DAY_BOOKING_TYPE } from "~/booking/types";
+import {
+  AIRPORT_PICKUP_BOOKING_TYPE,
+  DAY_BOOKING_TYPE,
+  FULL_DAY_BOOKING_TYPE,
+} from "~/booking/types";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -56,6 +60,7 @@ function formatDate(formatter: Intl.DateTimeFormat, value: string) {
 function BookingModifyFields({
   booking,
   hasEditablePickupTime,
+  isAirportPickup,
   initialPickupTime,
   pickupTime,
   setPickupTime,
@@ -70,6 +75,7 @@ function BookingModifyFields({
 }: {
   readonly booking: Pick<BookingDetail, "startDate" | "type">;
   readonly hasEditablePickupTime: boolean;
+  readonly isAirportPickup: boolean;
   readonly initialPickupTime: string;
   readonly pickupTime: string;
   readonly setPickupTime: (value: string) => void;
@@ -116,6 +122,7 @@ function BookingModifyFields({
           value={pickupAddress}
           onSelect={setPickupAddress}
           onValueChange={() => setPickupAddress("")}
+          readOnly={isAirportPickup}
           placeholder="Enter pickup address"
           className={fieldControlClassName}
           contentClassName="z-70"
@@ -125,25 +132,29 @@ function BookingModifyFields({
         <FieldError id="modify-pickup-address-error" errors={errors?.pickupAddress} />
       </Field>
 
-      <Field data-invalid={Boolean(errors?.sameLocation)}>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="modify-same-location"
-            checked={sameLocation}
-            onCheckedChange={(checked) => {
-              const nextSameLocation = checked === true;
-              setSameLocation(nextSameLocation);
-              if (nextSameLocation) {
-                setDropOffAddress("");
-              }
-            }}
-            aria-invalid={Boolean(errors?.sameLocation)}
-            aria-describedby={errors?.sameLocation ? "modify-same-location-error" : undefined}
-          />
-          <FieldLabel htmlFor="modify-same-location">Use the same address for drop-off</FieldLabel>
-        </div>
-        <FieldError id="modify-same-location-error" errors={errors?.sameLocation} />
-      </Field>
+      {isAirportPickup ? null : (
+        <Field data-invalid={Boolean(errors?.sameLocation)}>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="modify-same-location"
+              checked={sameLocation}
+              onCheckedChange={(checked) => {
+                const nextSameLocation = checked === true;
+                setSameLocation(nextSameLocation);
+                if (nextSameLocation) {
+                  setDropOffAddress("");
+                }
+              }}
+              aria-invalid={Boolean(errors?.sameLocation)}
+              aria-describedby={errors?.sameLocation ? "modify-same-location-error" : undefined}
+            />
+            <FieldLabel htmlFor="modify-same-location">
+              Use the same address for drop-off
+            </FieldLabel>
+          </div>
+          <FieldError id="modify-same-location-error" errors={errors?.sameLocation} />
+        </Field>
+      )}
 
       {sameLocation ? null : (
         <Field data-invalid={Boolean(errors?.dropOffAddress)}>
@@ -178,7 +189,8 @@ export function BookingModifyCard({
   const fetcher = useFetcher<BookingModifyActionData>();
   const initialPickupTime =
     normalizePickupTime(formatDate(pickupTimeFormatter, booking.startDate)) ?? "";
-  const locationsMatch = booking.pickupLocation === booking.returnLocation;
+  const isAirportPickup = booking.type === AIRPORT_PICKUP_BOOKING_TYPE;
+  const locationsMatch = !isAirportPickup && booking.pickupLocation === booking.returnLocation;
   const [state, setState] = useState<BookingModifyState>(() => ({
     dialogOpen: false,
     pickupTime: initialPickupTime,
@@ -244,7 +256,9 @@ export function BookingModifyCard({
             <DialogDescription className="text-sm leading-5 text-gray-600">
               {hasEditablePickupTime
                 ? "Update your pickup time and location. Changes aren’t allowed once your booking is active."
-                : "Update your pickup and drop-off locations. Changes aren’t allowed once your booking is active."}
+                : isAirportPickup
+                  ? "Update your drop-off location. Changes aren’t allowed once your booking is active."
+                  : "Update your pickup and drop-off locations. Changes aren’t allowed once your booking is active."}
             </DialogDescription>
           </DialogHeader>
 
@@ -260,6 +274,7 @@ export function BookingModifyCard({
             <BookingModifyFields
               booking={booking}
               hasEditablePickupTime={hasEditablePickupTime}
+              isAirportPickup={isAirportPickup}
               initialPickupTime={initialPickupTime}
               pickupTime={state.pickupTime}
               setPickupTime={(pickupTime) => setState((current) => ({ ...current, pickupTime }))}

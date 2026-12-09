@@ -14,6 +14,8 @@ interface BookingTypeInputProps {
   readonly fallbackDate: Date;
   readonly validatedFlight?: SearchFlight | null;
   readonly flightError?: string | null;
+  readonly flightWarning?: string | null;
+  readonly isValidatingFlight?: boolean;
   readonly onPickupTimeChange?: (value: string) => void;
   readonly onFlightNumberChange?: (value: string) => void;
   readonly onFlightNumberBlur?: (value: string) => void;
@@ -24,6 +26,8 @@ interface AirportPickupInputProps {
   readonly flightNumber: string;
   readonly validatedFlight: SearchFlight | null;
   readonly flightError: string | null;
+  readonly flightWarning: string | null;
+  readonly isValidatingFlight: boolean;
   readonly onFlightNumberChange?: (value: string) => void;
   readonly onFlightNumberBlur?: (value: string) => void;
   readonly isCompact: boolean;
@@ -34,10 +38,17 @@ interface AirportPickupInputProps {
 interface FlightStatusProps {
   readonly validatedFlight: SearchFlight | null;
   readonly flightError: string | null;
+  readonly flightWarning: string | null;
+  readonly isValidatingFlight: boolean;
 }
 
-function FlightStatus({ validatedFlight, flightError }: FlightStatusProps) {
-  if (validatedFlight == null && flightError == null) {
+function FlightStatus({
+  validatedFlight,
+  flightError,
+  flightWarning,
+  isValidatingFlight,
+}: FlightStatusProps) {
+  if (!isValidatingFlight && validatedFlight == null && flightError == null) {
     return null;
   }
 
@@ -46,12 +57,19 @@ function FlightStatus({ validatedFlight, flightError }: FlightStatusProps) {
 
   return (
     <span className="min-w-0 truncate text-xs leading-none whitespace-nowrap" aria-live="polite">
-      {route && time ? (
-        <span className="text-green-600">
+      {isValidatingFlight ? (
+        <span className="text-gray-500">Checking…</span>
+      ) : route && time ? (
+        <span
+          className={flightWarning ? "text-orange-600" : "text-green-600"}
+          title={flightWarning ?? undefined}
+        >
           {route} • {time}
         </span>
       ) : (
-        <span className="text-gray-500">{flightError}</span>
+        <span className="text-red-600" title={flightError ?? undefined}>
+          {flightError}
+        </span>
       )}
     </span>
   );
@@ -61,6 +79,8 @@ function AirportPickupInput({
   flightNumber,
   validatedFlight,
   flightError,
+  flightWarning,
+  isValidatingFlight,
   onFlightNumberChange,
   onFlightNumberBlur,
   isCompact,
@@ -88,7 +108,12 @@ function AirportPickupInput({
                 isCompact ? "w-full" : "flex-1 justify-end",
               )}
             >
-              <FlightStatus validatedFlight={validatedFlight} flightError={flightError} />
+              <FlightStatus
+                validatedFlight={validatedFlight}
+                flightError={flightError}
+                flightWarning={flightWarning}
+                isValidatingFlight={isValidatingFlight}
+              />
               {trigger}
             </div>
           </div>
@@ -110,6 +135,8 @@ export function BookingTypeInput({
   fallbackDate,
   validatedFlight = null,
   flightError = null,
+  flightWarning = null,
+  isValidatingFlight = false,
   onPickupTimeChange,
   onFlightNumberChange,
   onFlightNumberBlur,
@@ -142,6 +169,8 @@ export function BookingTypeInput({
         flightNumber={flightNumber}
         validatedFlight={validatedFlight}
         flightError={flightError}
+        flightWarning={flightWarning}
+        isValidatingFlight={isValidatingFlight}
         onFlightNumberChange={onFlightNumberChange}
         onFlightNumberBlur={onFlightNumberBlur}
         isCompact={isCompact}

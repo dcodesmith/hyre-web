@@ -8,6 +8,7 @@ export interface Airline {
 }
 
 const INVALID_IATA = new Set(["", "-", String.raw`\N`]);
+const AIRLINE_NAME_QUERY = /^[A-Z\s'-]{2,}$/i;
 const PARTIAL_AIRLINE_CODE = /^[A-Z0-9]{2,3}$/i;
 const FLIGHT_CODE_AND_DIGITS = /^([A-Z0-9]+)(\d+)$/i;
 const TWO_CHAR_PREFIX = /^([A-Z0-9]{2})(\d*)$/i;
@@ -44,7 +45,11 @@ function isCompleteTypedFlightNumber(input: string) {
 export function shouldSuggestAirlines(query: string) {
   const input = query.trim();
 
-  return PARTIAL_AIRLINE_CODE.test(input) || isCompleteTypedFlightNumber(input);
+  return (
+    PARTIAL_AIRLINE_CODE.test(input) ||
+    isCompleteTypedFlightNumber(input) ||
+    AIRLINE_NAME_QUERY.test(input)
+  );
 }
 
 function digitsAfterPrefix(value: string, prefix: string) {

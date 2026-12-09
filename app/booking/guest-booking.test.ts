@@ -58,4 +58,16 @@ describe("guestBookingAsDetail", () => {
     expect(view.payment.totalAmount).toBe(50_000);
     expect(view.payment.addons).toEqual(guestBooking.addons);
   });
+
+  it("preserves flightNumber for guest airport pickup bookings", () => {
+    const detail = guestBookingAsDetail({
+      ...guestBooking,
+      bookingType: "AIRPORT_PICKUP",
+      flightNumber: "BA74",
+    });
+    const view = BookingDomain(detail);
+
+    expect(detail.flightNumber).toBe("BA74");
+    expect(view.flightNumber).toBe("BA74");
+  });
 });

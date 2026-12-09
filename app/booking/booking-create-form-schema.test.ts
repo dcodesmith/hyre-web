@@ -295,16 +295,24 @@ describe("create booking payload", () => {
     expect(body).not.toHaveProperty("guestPhoneVerificationToken");
   });
 
-  it("submits the canonical flight number", () => {
+  it("submits the canonical flight number, flightDate, and flight-derived window", () => {
     const value = signedIn.parse({
       ...signedInDay(),
       bookingType: "AIRPORT_PICKUP",
       sameLocation: "false",
       flightNumber: " ba 74 ",
+      flightArrivalTime: "2026-09-01T14:00:00.000Z",
+      driveTimeMinutes: "50",
       dropOffAddress: "Victoria Island",
     });
 
-    expect(toCreateBookingBody(value)).toMatchObject({ flightNumber: "BA74" });
+    expect(toCreateBookingBody(value)).toMatchObject({
+      flightNumber: "BA74",
+      flightDate: "2026-09-01",
+      startDate: "2026-09-01T14:40:00.000Z",
+      endDate: "2026-09-01T15:40:00.000Z",
+      pickupTime: "3:40 PM",
+    });
   });
 
   it("copies a valid searchId onto the create body and omits it otherwise", () => {
@@ -395,6 +403,26 @@ describe("create booking payload", () => {
     ).toEqual({
       startDate: "2026-08-31T23:00:00.000Z",
       endDate: "2026-09-01T23:00:00.000Z",
+    });
+  });
+
+  it("accepts fractional driveTimeMinutes for airport pickup checkout", () => {
+    const parsed = signedIn.parse({
+      ...signedInDay(),
+      bookingType: "AIRPORT_PICKUP",
+      pickupTime: undefined,
+      sameLocation: "false",
+      pickupAddress: "Murtala Muhammed International Airport, Lagos",
+      dropOffAddress: "Victoria Island, Lagos",
+      flightNumber: "BA74",
+      flightArrivalTime: "2026-09-01T14:00:00.000Z",
+      driveTimeMinutes: "34.5",
+    });
+    expect(parsed.driveTimeMinutes).toBe(34.5);
+    expect(toBookingApiWindow(parsed)).toEqual({
+      startDate: "2026-09-01T14:40:00.000Z",
+      // ceil(34.5 * 1.2) = 42 minutes
+      endDate: "2026-09-01T15:22:00.000Z",
     });
   });
 });
