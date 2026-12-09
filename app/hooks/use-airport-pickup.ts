@@ -40,6 +40,7 @@ export function useAirportPickup({
   const lastUrlKeyRef = useRef<string | null>(null);
   const lastDestinationRef = useRef<string | null>(null);
   const [validatedKey, setValidatedKey] = useState<string | null>(null);
+  const [resolvedDestination, setResolvedDestination] = useState<string | null>(null);
 
   const notifyFlightFound = useEffectEvent((flight: SearchFlight) => {
     onFlightFound?.(flight);
@@ -136,6 +137,7 @@ export function useAirportPickup({
   useEffect(() => {
     if (!activeDestination) {
       lastDestinationRef.current = null;
+      setResolvedDestination(null);
       if (durationFetcher.state === "idle") {
         clearDuration();
       }
@@ -147,12 +149,24 @@ export function useAirportPickup({
     }
 
     lastDestinationRef.current = activeDestination;
+    setResolvedDestination(null);
     requestDuration(activeDestination);
   }, [activeDestination, durationFetcher.state]);
 
+  useEffect(() => {
+    if (durationFetcher.state !== "idle" || durationFetcher.data === undefined) {
+      return;
+    }
+
+    setResolvedDestination(lastDestinationRef.current);
+  }, [durationFetcher.data, durationFetcher.state]);
+
   const flightResult = flightFetcher.state === "idle" ? flightFetcher.data : undefined;
-  const durationResult =
-    activeDestination && durationFetcher.state === "idle" ? durationFetcher.data : undefined;
+  const hasResolvedCurrentDuration =
+    Boolean(activeDestination) &&
+    durationFetcher.state === "idle" &&
+    resolvedDestination === activeDestination;
+  const durationResult = hasResolvedCurrentDuration ? durationFetcher.data : undefined;
 
   return {
     searchFlight: (nextFlightNumber: string, nextDate: string) => {
@@ -177,19 +191,25 @@ export function useAirportPickup({
         return;
       }
 
-      if (lastDestinationRef.current === next && durationFetcher.data?.duration != null) {
+      if (
+        lastDestinationRef.current === next &&
+        resolvedDestination === next &&
+        durationFetcher.data?.duration != null
+      ) {
         return;
       }
 
       lastDestinationRef.current = next;
+      setResolvedDestination(null);
       const params = new URLSearchParams({ destination: next });
       void durationFetcher.load(`/api/calculate-trip-duration?${params}`);
     },
     resetDuration: () => {
       lastDestinationRef.current = null;
+      setResolvedDestination(null);
       durationFetcher.reset();
     },
-    isCalculatingDuration: Boolean(activeDestination) && durationFetcher.state !== "idle",
+    isCalculatingDuration: Boolean(activeDestination) && !hasResolvedCurrentDuration,
     tripDuration: durationResult?.duration ?? null,
     tripDurationError: durationResult?.error ?? null,
   };

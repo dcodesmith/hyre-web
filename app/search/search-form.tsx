@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, useLocation, useNavigate, useSearchParams } from "react-router";
 import { isCompleteFlightNumber, normalizeFlightNumber } from "~/booking/airport-pickup";
 import { nextToDateOnFromChange } from "~/booking/dates";
@@ -67,6 +67,8 @@ function SearchFormFields({
     flightNumber: initialFlightNumber,
   }));
   const [fallbackDate] = useState(() => new Date());
+  const formRef = useRef<HTMLFormElement>(null);
+  const [pendingSubmitKey, setPendingSubmitKey] = useState<string | null>(null);
   const airportPickup = useAirportPickup({
     flightNumber: initialBookingType === AIRPORT_PICKUP_BOOKING_TYPE ? initialFlightNumber : null,
     date:
@@ -99,6 +101,7 @@ function SearchFormFields({
   };
 
   const handleBookingTypeChange = (nextBookingType: BookingType) => {
+    setPendingSubmitKey(null);
     setState({
       bookingType: nextBookingType,
       fromDate: undefined,
@@ -117,6 +120,7 @@ function SearchFormFields({
   };
 
   const handleFromDateChange = (date: Date | undefined) => {
+    setPendingSubmitKey(null);
     setState((current) => ({
       ...current,
       fromDate: date,
@@ -132,6 +136,7 @@ function SearchFormFields({
   };
 
   const handleFlightNumberChange = (value: string) => {
+    setPendingSubmitKey(null);
     setState((current) => ({ ...current, flightNumber: value }));
     airportPickup.resetFlight();
   };
@@ -142,6 +147,7 @@ function SearchFormFields({
   };
 
   const handleRangeChange = (from: Date | undefined, to: Date | undefined) => {
+    setPendingSubmitKey(null);
     setState((current) => ({
       ...current,
       fromDate: from,
@@ -155,8 +161,34 @@ function SearchFormFields({
     }));
   };
 
+  useEffect(() => {
+    if (!pendingSubmitKey) {
+      return;
+    }
+    if (airportPickup.flightError || airportPickup.flightWarning) {
+      setPendingSubmitKey(null);
+      return;
+    }
+    if (
+      !airportPickup.isValidatingFlight &&
+      airportPickup.validatedKey === pendingSubmitKey &&
+      currentFlightKey === pendingSubmitKey
+    ) {
+      setPendingSubmitKey(null);
+      formRef.current?.requestSubmit();
+    }
+  }, [
+    airportPickup.flightError,
+    airportPickup.flightWarning,
+    airportPickup.isValidatingFlight,
+    airportPickup.validatedKey,
+    currentFlightKey,
+    pendingSubmitKey,
+  ]);
+
   return (
     <Form
+      ref={formRef}
       method="get"
       action="/search"
       className="font-search w-full text-left"
@@ -167,9 +199,11 @@ function SearchFormFields({
         }
         if (currentFlightKey && airportPickup.validatedKey !== currentFlightKey) {
           event.preventDefault();
+          setPendingSubmitKey(currentFlightKey);
           lookupFlight(flightNumber, fromDate);
           return;
         }
+        setPendingSubmitKey(null);
         onSearchComplete?.();
       }}
     >
