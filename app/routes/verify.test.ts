@@ -97,4 +97,38 @@ describe("customer email verification", () => {
 
     expect((response as Response).headers.get("location")).toBe("/");
   });
+
+  it("forwards pending.referralCode to verifySignInOtp for customer sign-in", async () => {
+    verifySignInOtp.mockResolvedValue({
+      data: {
+        user: {
+          id: "018f47a2-7b3c-7d4e-8f90-123456789461",
+          email: "ada@example.com",
+          roles: ["user"],
+        },
+      },
+      status: 200,
+      headers: new Headers(),
+    });
+    const request = new Request("https://tripdly.com/verify", {
+      method: "POST",
+      headers: {
+        Cookie: `otp_pending=${serializePendingOtp({
+          email: "ada@example.com",
+          referralCode: "ABCD2345",
+        })}`,
+      },
+      body: new URLSearchParams({ intent: "verify", code: "123456" }),
+    });
+
+    await action(routeArgs(request)).catch((error: unknown) => error);
+
+    expect(verifySignInOtp).toHaveBeenCalledWith({
+      request,
+      email: "ada@example.com",
+      otp: "123456",
+      role: "user",
+      referralCode: "ABCD2345",
+    });
+  });
 });

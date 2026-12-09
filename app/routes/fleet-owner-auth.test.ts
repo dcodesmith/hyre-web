@@ -127,6 +127,39 @@ describe("fleet-owner authentication routes", () => {
     );
   });
 
+  it("omits referralCode when verifying a fleet-owner OTP", async () => {
+    verifySignInOtp.mockResolvedValue({
+      data: {
+        user: {
+          id: "018f47a2-7b3c-7d4e-8f90-123456789461",
+          email: "owner@example.com",
+          roles: ["fleetOwner"],
+        },
+      },
+      status: 200,
+      headers: new Headers(),
+    });
+    const request = new Request("https://tripdly.com/fleet-owner/verify", {
+      method: "POST",
+      headers: {
+        Cookie: `fleet_owner_otp_pending=${serializePendingOtp({
+          email: "owner@example.com",
+          referralCode: "ABCD2345",
+        })}`,
+      },
+      body: new URLSearchParams({ intent: "verify", code: "123456" }),
+    });
+
+    await verifyAction(routeArgs(request)).catch((error: unknown) => error);
+
+    expect(verifySignInOtp).toHaveBeenCalledWith({
+      request,
+      email: "owner@example.com",
+      otp: "123456",
+      role: "fleetOwner",
+    });
+  });
+
   it("does not accept a customer pending OTP on fleet verification", async () => {
     const request = new Request("https://tripdly.com/fleet-owner/verify", {
       method: "POST",

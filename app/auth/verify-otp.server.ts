@@ -138,6 +138,7 @@ export async function handleOtpVerification(request: Request, flow: OtpVerificat
       email: pending.email,
       otp: submission.value.code,
       role,
+      ...(role === "user" && pending.referralCode ? { referralCode: pending.referralCode } : {}),
     });
     headers = authResponseHeaders(response.headers);
     headers.append("Set-Cookie", pendingOtpClearCookie(isSecureAuthCookie(), flow.scope));

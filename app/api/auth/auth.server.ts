@@ -31,6 +31,7 @@ export type VerifySignInOtpOptions = {
   email: string;
   otp: string;
   role: AuthRole;
+  referralCode?: string;
 };
 
 export type GetAuthSessionOptions = {
@@ -75,6 +76,7 @@ export function verifySignInOtp(options: VerifySignInOtpOptions) {
       email: options.email,
       otp: options.otp,
       role: options.role,
+      ...(options.referralCode ? { referralCode: options.referralCode } : {}),
     },
     schema: signInResponseSchema,
   });
