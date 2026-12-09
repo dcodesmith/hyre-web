@@ -405,4 +405,24 @@ describe("create booking payload", () => {
       endDate: "2026-09-01T23:00:00.000Z",
     });
   });
+
+  it("accepts fractional driveTimeMinutes for airport pickup checkout", () => {
+    const parsed = signedIn.parse({
+      ...signedInDay(),
+      bookingType: "AIRPORT_PICKUP",
+      pickupTime: undefined,
+      sameLocation: "false",
+      pickupAddress: "Murtala Muhammed International Airport, Lagos",
+      dropOffAddress: "Victoria Island, Lagos",
+      flightNumber: "BA74",
+      flightArrivalTime: "2026-09-01T14:00:00.000Z",
+      driveTimeMinutes: "34.5",
+    });
+    expect(parsed.driveTimeMinutes).toBe(34.5);
+    expect(toBookingApiWindow(parsed)).toEqual({
+      startDate: "2026-09-01T14:40:00.000Z",
+      // ceil(34.5 * 1.2) = 42 minutes
+      endDate: "2026-09-01T15:22:00.000Z",
+    });
+  });
 });

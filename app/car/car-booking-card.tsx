@@ -93,6 +93,10 @@ function pricingPreviewInput(
   actionPreview: BookingPricingPreview | undefined,
   addonIds: readonly string[],
   useCredits: number,
+  airportTiming: {
+    readonly flightArrivalTime?: string;
+    readonly driveTimeMinutes?: number;
+  },
 ) {
   if (!card.hasCompleteDates || actionPreview) {
     return null;
@@ -104,6 +108,8 @@ function pricingPreviewInput(
     from: formatOptionalCalendarDate(card.fromDate),
     to: formatOptionalCalendarDate(card.toDate),
     pickupTime: card.pickupTime ?? "",
+    flightArrivalTime: card.isAirportPickup ? airportTiming.flightArrivalTime : undefined,
+    driveTimeMinutes: card.isAirportPickup ? airportTiming.driveTimeMinutes : undefined,
     addonIds,
     useCredits,
   };
@@ -297,7 +303,10 @@ export function CarBookingCard({
   const actionPreview =
     matchedActionPreview?.creditsUsed === requestedCredits ? matchedActionPreview : undefined;
   const pricing = useBookingPricingPreview(
-    pricingPreviewInput(car.id, card, actionPreview, selectedAddonIds, requestedCredits),
+    pricingPreviewInput(car.id, card, actionPreview, selectedAddonIds, requestedCredits, {
+      flightArrivalTime: airportPickup.flight?.arrivalTime,
+      driveTimeMinutes: airportPickup.tripDuration?.durationMinutes,
+    }),
   );
   const preview = actionPreview ?? pricing.preview;
   const applicableCreditsKey = [
@@ -420,7 +429,9 @@ export function CarBookingCard({
               airportPickup.flight &&
                 !airportPickup.flightError &&
                 !airportPickup.isValidatingFlight &&
-                !airportPickup.tripDurationError,
+                !airportPickup.isCalculatingDuration &&
+                !airportPickup.tripDurationError &&
+                (!query.dropOffAddress?.trim() || airportPickup.tripDuration !== null),
             )
           }
         />

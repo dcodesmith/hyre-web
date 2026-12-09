@@ -103,7 +103,7 @@ function buildBookingFormSchema(isGuest: boolean) {
       pickupTime: z.string().optional(),
       flightNumber: z.string().optional(),
       flightArrivalTime: z.iso.datetime({ offset: true }).optional(),
-      driveTimeMinutes: z.coerce.number().int().positive().max(1440).optional(),
+      driveTimeMinutes: z.coerce.number().positive().max(1440).optional(),
       pickupAddress: z.string().trim().max(256).optional(),
       dropOffAddress: z.string().optional(),
       sameLocation: z.enum(["true", "false"]),

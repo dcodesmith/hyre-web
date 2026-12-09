@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { useState } from "react";
 import { Form, useLocation, useNavigate, useSearchParams } from "react-router";
-import { isCompleteFlightNumber } from "~/booking/airport-pickup";
+import { isCompleteFlightNumber, normalizeFlightNumber } from "~/booking/airport-pickup";
 import { nextToDateOnFromChange } from "~/booking/dates";
 import { nextPickupTimeOnFromChange } from "~/booking/pickup";
 import {
@@ -67,10 +67,20 @@ function SearchFormFields({
     flightNumber: initialFlightNumber,
   }));
   const [fallbackDate] = useState(() => new Date());
-  const airportPickup = useAirportPickup();
+  const airportPickup = useAirportPickup({
+    flightNumber: initialBookingType === AIRPORT_PICKUP_BOOKING_TYPE ? initialFlightNumber : null,
+    date:
+      initialBookingType === AIRPORT_PICKUP_BOOKING_TYPE && initialFromDate
+        ? formatZonedDate(initialFromDate)
+        : null,
+  });
   const { bookingType, flightNumber, fromDate, pickupTime, toDate } = state;
   const isAirportPickup = bookingType === AIRPORT_PICKUP_BOOKING_TYPE;
   const isNight = bookingType === NIGHT_BOOKING_TYPE;
+  const currentFlightKey =
+    isAirportPickup && fromDate && isCompleteFlightNumber(flightNumber)
+      ? `${normalizeFlightNumber(flightNumber)}|${formatZonedDate(fromDate)}`
+      : null;
   const isAirportSubmitBlocked =
     isAirportPickup &&
     Boolean(
@@ -153,6 +163,11 @@ function SearchFormFields({
       onSubmit={(event) => {
         if (isAirportSubmitBlocked) {
           event.preventDefault();
+          return;
+        }
+        if (currentFlightKey && airportPickup.validatedKey !== currentFlightKey) {
+          event.preventDefault();
+          lookupFlight(flightNumber, fromDate);
           return;
         }
         onSearchComplete?.();
