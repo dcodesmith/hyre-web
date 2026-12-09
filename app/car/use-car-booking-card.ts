@@ -228,7 +228,6 @@ export function useCarBookingCard({
 
     if (!normalized || !fromDate || !isCompleteFlightNumber(normalized)) {
       resetFlight();
-      resetDuration();
       commitBookingFields({
         flightNumber: normalized || null,
         pickupAddress: null,

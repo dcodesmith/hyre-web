@@ -144,14 +144,17 @@ export function useAirportPickup({
       return;
     }
 
-    if (lastDestinationRef.current === activeDestination) {
+    if (
+      lastDestinationRef.current === activeDestination &&
+      (durationFetcher.state !== "idle" || durationFetcher.data !== undefined)
+    ) {
       return;
     }
 
     lastDestinationRef.current = activeDestination;
     setResolvedDestination(null);
     requestDuration(activeDestination);
-  }, [activeDestination, durationFetcher.state]);
+  }, [activeDestination, durationFetcher.data, durationFetcher.state]);
 
   useEffect(() => {
     if (durationFetcher.state !== "idle" || durationFetcher.data === undefined) {
