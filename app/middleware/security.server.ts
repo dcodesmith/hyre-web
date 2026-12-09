@@ -155,7 +155,8 @@ export function applyResponsePolicy(
     url.pathname.endsWith(".data") ||
     url.searchParams.has("_routes") ||
     request.headers.get("sec-fetch-dest") === "empty";
-  const allowsCamera = pathname === "/chauffeur/onboarding";
+  const allowsCamera =
+    pathname === "/chauffeur/onboarding" || pathname === "/fleet-owner/onboarding";
   const hasSensitiveState =
     Boolean(request.headers.get("cookie")) ||
     Boolean(request.headers.get("authorization")) ||
