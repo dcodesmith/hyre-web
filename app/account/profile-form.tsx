@@ -1,6 +1,6 @@
 import { getFormProps, getInputProps, type SubmissionResult, useForm } from "@conform-to/react";
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
-import { Form, useNavigation } from "react-router";
+import { Form, useFetcher, useNavigation } from "react-router";
 import { AccountDeletion } from "~/account/account-deletion";
 import { profileFormSchema } from "~/account/profile-form-schema";
 import type { CurrentUserProfile } from "~/api/users/schema";
@@ -17,6 +17,63 @@ import { Switch } from "~/components/ui/switch";
 const onboardingInputClassName = "h-10 rounded-sm";
 const profileButtonClassName =
   "h-12 w-[152px] rounded-md bg-[#171717] px-4 py-2 text-sm leading-5 font-medium text-[#fafafa] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] hover:bg-[#171717]";
+
+type MarketingConsentActionData = {
+  readonly intent: "marketingConsent";
+  readonly marketingConsent?: boolean;
+  readonly error?: string;
+};
+
+export function MarketingConsentToggle({
+  marketingConsent,
+}: {
+  readonly marketingConsent: boolean;
+}) {
+  const fetcher = useFetcher<MarketingConsentActionData>();
+  const pending =
+    fetcher.state === "submitting" ? fetcher.formData?.get("marketingConsent") : undefined;
+  const isSaving = fetcher.state !== "idle";
+  const error = fetcher.state !== "submitting" ? fetcher.data?.error : undefined;
+  const checked =
+    pending != null
+      ? pending === "true"
+      : fetcher.state === "loading" && !error
+        ? (fetcher.data?.marketingConsent ?? marketingConsent)
+        : marketingConsent;
+
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-8">
+        <label htmlFor="profile-marketing-consent" className="min-w-0 cursor-pointer">
+          <span className="block text-sm leading-5 font-semibold text-[#111827]">
+            Marketing communications
+          </span>
+          <span className="mt-1 block text-sm leading-5 text-[#4b5563]">
+            Receive updates about new features, promotions, and travel tips.
+          </span>
+        </label>
+        <Switch
+          id="profile-marketing-consent"
+          checked={checked}
+          disabled={isSaving}
+          onCheckedChange={(nextChecked) => {
+            fetcher.submit(
+              { intent: "marketingConsent", marketingConsent: String(nextChecked) },
+              { method: "post", action: "/profile" },
+            );
+          }}
+          aria-label="Marketing communications"
+          className="h-6! w-11! bg-[#e5e7eb] data-checked:bg-[#111827] [&_[data-slot=switch-thumb]]:size-5! [&_[data-slot=switch-thumb]]:shadow-[0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.06)] data-checked:[&_[data-slot=switch-thumb]]:translate-x-[22px]!"
+        />
+      </div>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 type ProfileFields = {
   readonly email: string;
@@ -40,13 +97,12 @@ export function ProfilePage({ email, profile, lastResult }: ProfileFields) {
       name: profile.name ?? "",
       city: profile.city ?? "",
       address: profile.address ?? "",
-      marketingConsent: profile.marketingConsent ? "on" : "",
     },
     onValidate({ formData }) {
       return parseWithZod(formData, { schema: profileFormSchema });
     },
   });
-  const { name, city, address, marketingConsent } = fields;
+  const { name, city, address } = fields;
   const phone = usePhoneVerification(phoneVerificationFromProfile(profile));
 
   return (
@@ -160,25 +216,7 @@ export function ProfilePage({ email, profile, lastResult }: ProfileFields) {
               <h2>Privacy and Security</h2>
             </DetailCardHeader>
             <DetailCardBody>
-              <div className="flex items-start justify-between gap-8">
-                <label htmlFor={marketingConsent.id} className="min-w-0 cursor-pointer">
-                  <span className="block text-sm leading-5 font-semibold text-[#111827]">
-                    Marketing communications
-                  </span>
-                  <span className="mt-1 block text-sm leading-5 text-[#4b5563]">
-                    Receive updates about new features, promotions, and travel tips.
-                  </span>
-                </label>
-                <Switch
-                  id={marketingConsent.id}
-                  name={marketingConsent.name}
-                  value="on"
-                  defaultChecked={profile.marketingConsent}
-                  form={form.id}
-                  aria-label="Marketing communications"
-                  className="h-6! w-11! bg-[#e5e7eb] data-checked:bg-[#111827] [&_[data-slot=switch-thumb]]:size-5! [&_[data-slot=switch-thumb]]:shadow-[0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.06)] data-checked:[&_[data-slot=switch-thumb]]:translate-x-[22px]!"
-                />
-              </div>
+              <MarketingConsentToggle marketingConsent={profile.marketingConsent} />
               <Separator className="mt-3 bg-[#e5e7eb] md:mt-8" />
               <div className="mt-8">
                 <AccountDeletion />

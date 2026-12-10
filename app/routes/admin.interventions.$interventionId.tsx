@@ -277,6 +277,12 @@ export default function AdminInterventionRoute({ actionData, loaderData }: Route
     intervention.kind === "CHAUFFEUR_FACE" || intervention.kind === "OWNER_DRIVER_FACE";
   const isOwnerLicense = intervention.kind === "OWNER_DRIVER_LICENSE";
   const isOpen = intervention.status === "OPEN";
+  const statusBadge =
+    intervention.status === "OPEN"
+      ? "Open"
+      : intervention.status === "RETAKE_REQUESTED"
+        ? "Retake requested"
+        : intervention.status;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -300,7 +306,7 @@ export default function AdminInterventionRoute({ actionData, loaderData }: Route
               </CardTitle>
               <CardDescription>{kindLabel(intervention.kind)}</CardDescription>
             </div>
-            <Badge variant="secondary">{isOpen ? "Open" : intervention.status}</Badge>
+            <Badge variant="secondary">{statusBadge}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-5">

@@ -114,6 +114,18 @@ describe("admin intervention queue", () => {
     expect(markup).toContain('href="/admin/interventions"');
     expect(markup).toContain('href="/admin/interventions?page=3"');
   });
+
+  it("renders a retake requested badge instead of hardcoding Open", () => {
+    const retakeItem: VerificationIntervention = {
+      ...items[1],
+      status: "RETAKE_REQUESTED",
+    };
+
+    const markup = renderList({ page: 1, limit: 20, total: 1, totalPages: 1 }, [retakeItem]);
+
+    expect(markup).toContain("Retake requested");
+    expect(markup).not.toContain(">Open<");
+  });
 });
 
 describe("admin intervention review UI", () => {
@@ -180,6 +192,18 @@ describe("admin intervention review UI", () => {
     const markup = renderDetail({ ...items[1], status: "APPROVED" });
 
     expect(markup).toContain("APPROVED");
+    expect(markup).not.toContain("/evidence/");
+    expect(markup).not.toContain("Approve");
+    expect(markup).not.toContain("Request retake");
+  });
+
+  it("renders RETAKE_REQUESTED cleanly and hides evidence and review actions", () => {
+    const markup = renderDetail({
+      ...items[1],
+      status: "RETAKE_REQUESTED",
+    });
+
+    expect(markup).toContain("Retake requested");
     expect(markup).not.toContain("/evidence/");
     expect(markup).not.toContain("Approve");
     expect(markup).not.toContain("Request retake");

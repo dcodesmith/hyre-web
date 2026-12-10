@@ -21,12 +21,16 @@ export type GetCurrentUserProfileOptions = {
 
 export type UpdateCurrentUserProfileOptions = {
   request: Request;
-  body: {
-    name: string;
-    city: string;
-    address: string;
-    marketingConsent: boolean;
-  };
+  body:
+    | {
+        name: string;
+        city: string;
+        address: string;
+        marketingConsent?: boolean;
+      }
+    | {
+        marketingConsent: boolean;
+      };
 };
 
 export function getCurrentUserProfile(options: GetCurrentUserProfileOptions) {

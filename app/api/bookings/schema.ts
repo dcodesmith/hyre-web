@@ -9,6 +9,7 @@ const BOOKING_STATUSES = [
   "COMPLETED",
   "CANCELLED",
   "REJECTED",
+  "EXPIRED",
 ] as const;
 
 const PAYMENT_STATUSES = [

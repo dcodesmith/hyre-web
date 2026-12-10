@@ -34,7 +34,7 @@ test("renders the profile form fixture", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Change phone number" })).toBeVisible();
   await expect(page.getByRole("switch", { name: /Marketing communications/ })).toBeChecked();
   await expect(page.getByRole("button", { name: "Save Changes" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Delete Tripidly Account?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Delete Tripdly Account?" })).toBeVisible();
 
   const deleteAccount = page.getByRole("button", { name: "Delete Account" });
   const dialog = page.getByRole("dialog");

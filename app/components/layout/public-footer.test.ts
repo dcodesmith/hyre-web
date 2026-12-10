@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 
-import { hidesPublicFooter } from "./public-footer";
+vi.mock("react-router", () => ({
+  Link: ({ children, to, ...props }: { children?: ReactNode; to: string }) =>
+    createElement("a", { href: to, ...props }, children),
+}));
+
+import { hidesPublicFooter, PublicFooter } from "./public-footer";
 
 describe("hidesPublicFooter", () => {
   it("hides the marketing footer on profile, booking, and referral pages", () => {
@@ -25,5 +32,24 @@ describe("hidesPublicFooter", () => {
     expect(hidesPublicFooter("/cars/lexus-ux")).toBe(false);
     expect(hidesPublicFooter("/__visual/home")).toBe(false);
     expect(hidesPublicFooter("/__visual/public-shell")).toBe(false);
+  });
+});
+
+describe("PublicFooter", () => {
+  it("omits dead routes while keeping active FAQ, legal, and contact links", () => {
+    const markup = renderToStaticMarkup(createElement(PublicFooter));
+
+    expect(markup).not.toContain('href="/help"');
+    expect(markup).not.toContain('href="/safety"');
+    expect(markup).not.toContain('href="/accessibility"');
+    expect(markup).not.toContain("Help Center");
+    expect(markup).not.toContain("Safety &amp; Security");
+    expect(markup).not.toContain("Accessibility");
+
+    expect(markup).toContain('href="/faq"');
+    expect(markup).toContain('href="/privacy"');
+    expect(markup).toContain('href="/terms"');
+    expect(markup).toContain('href="/cookies"');
+    expect(markup).toContain("Contact Us");
   });
 });

@@ -49,6 +49,12 @@ function kindLabel(kind: VerificationIntervention["kind"]) {
   return "Chauffeur licence review";
 }
 
+function statusLabel(status: VerificationIntervention["status"]) {
+  if (status === "OPEN") return "Open";
+  if (status === "RETAKE_REQUESTED") return "Retake requested";
+  return status;
+}
+
 function interventionsPageHref(page: number) {
   return page > 1 ? `/admin/interventions?page=${page}` : "/admin/interventions";
 }
@@ -136,7 +142,7 @@ export default function AdminInterventionsRoute({ loaderData }: Route.ComponentP
                     <time dateTime={intervention.createdAt}>
                       {new Date(intervention.createdAt).toLocaleString()}
                     </time>
-                    <Badge variant="secondary">Open</Badge>
+                    <Badge variant="secondary">{statusLabel(intervention.status)}</Badge>
                   </span>
                 </Link>
               </li>

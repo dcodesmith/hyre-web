@@ -141,6 +141,7 @@ export function saveFleetOwnerDrivingCredentials({
     forwardCookie: true,
     headers: { "Idempotency-Key": idempotencyKey },
     formData,
+    timeoutMs: 30_000,
     schema: fleetOwnerDrivingCredentialsSchema,
   });
 }
@@ -177,6 +178,7 @@ export function replaceFleetOwnerDriverLicense({
     request,
     forwardCookie: true,
     formData,
+    timeoutMs: 30_000,
     schema: fleetOwnerDriverLicenseReplacementSchema,
   });
 }
@@ -199,6 +201,7 @@ export function replaceFleetOwnerSelfie({
     forwardCookie: true,
     headers: { "Idempotency-Key": idempotencyKey },
     formData,
+    timeoutMs: 30_000,
     schema: fleetOwnerSelfieReplacementSchema,
   });
 }
