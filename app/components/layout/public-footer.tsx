@@ -28,12 +28,14 @@ const companyLinks = [
   { to: "/fleet-owner/login", label: "Become a Fleet Owner" },
   { to: "/referrals", label: "Referral Program" },
   { to: "/faq", label: "FAQ" },
+  { to: "/safety", label: "Safety & Security" },
 ] as const;
 
 const legalLinks = [
   { to: "/privacy", label: "Privacy Policy" },
   { to: "/terms", label: "Terms of Service" },
   { to: "/cookies", label: "Cookie Policy" },
+  { to: "/accessibility", label: "Accessibility" },
 ] as const;
 
 const socialLinks = [

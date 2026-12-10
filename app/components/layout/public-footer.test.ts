@@ -36,16 +36,16 @@ describe("hidesPublicFooter", () => {
 });
 
 describe("PublicFooter", () => {
-  it("omits dead routes while keeping active FAQ, legal, and contact links", () => {
+  it("omits /help while linking to active safety, accessibility, FAQ, legal, and contact pages", () => {
     const markup = renderToStaticMarkup(createElement(PublicFooter));
 
     expect(markup).not.toContain('href="/help"');
-    expect(markup).not.toContain('href="/safety"');
-    expect(markup).not.toContain('href="/accessibility"');
     expect(markup).not.toContain("Help Center");
-    expect(markup).not.toContain("Safety &amp; Security");
-    expect(markup).not.toContain("Accessibility");
 
+    expect(markup).toContain('href="/safety"');
+    expect(markup).toContain("Safety &amp; Security");
+    expect(markup).toContain('href="/accessibility"');
+    expect(markup).toContain("Accessibility");
     expect(markup).toContain('href="/faq"');
     expect(markup).toContain('href="/privacy"');
     expect(markup).toContain('href="/terms"');

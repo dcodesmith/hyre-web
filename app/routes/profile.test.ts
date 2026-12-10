@@ -114,6 +114,42 @@ describe("profile action", () => {
     });
   });
 
+  it("falls back to a default message when a 4xx marketingConsent error has empty detail", async () => {
+    updateCurrentUserProfile.mockRejectedValueOnce(apiError(HTTP_STATUS.BAD_REQUEST, "   "));
+
+    const result = await submitProfile({
+      intent: "marketingConsent",
+      marketingConsent: "true",
+    });
+
+    expect(result).toMatchObject({
+      data: {
+        intent: "marketingConsent",
+        error: "Failed to update marketing preference",
+      },
+      init: { status: HTTP_STATUS.BAD_REQUEST },
+    });
+  });
+
+  it("surfaces a non-empty 4xx detail when updating marketingConsent fails", async () => {
+    updateCurrentUserProfile.mockRejectedValueOnce(
+      apiError(HTTP_STATUS.UNPROCESSABLE_ENTITY, "Consent preference cannot be changed."),
+    );
+
+    const result = await submitProfile({
+      intent: "marketingConsent",
+      marketingConsent: "false",
+    });
+
+    expect(result).toMatchObject({
+      data: {
+        intent: "marketingConsent",
+        error: "Consent preference cannot be changed.",
+      },
+      init: { status: HTTP_STATUS.UNPROCESSABLE_ENTITY },
+    });
+  });
+
   it("redirects expired sessions to login on marketingConsent failure", async () => {
     updateCurrentUserProfile.mockRejectedValueOnce(
       apiError(HTTP_STATUS.UNAUTHORIZED, "Unauthorized"),

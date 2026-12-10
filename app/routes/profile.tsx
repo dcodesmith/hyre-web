@@ -91,10 +91,11 @@ async function saveMarketingConsent(request: Request, formData: FormData) {
       throw error;
     }
 
-    const message =
+    const detail =
       error instanceof ApiRequestError && error.status < HTTP_STATUS.INTERNAL_SERVER_ERROR
-        ? error.problem.detail
-        : "Failed to update marketing preference";
+        ? error.problem.detail.trim()
+        : "";
+    const message = detail || "Failed to update marketing preference";
 
     return data(
       { intent: "marketingConsent" as const, error: message },

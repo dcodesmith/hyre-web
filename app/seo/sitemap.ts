@@ -8,9 +8,11 @@ export const SITEMAP_STATIC_PATHS = [
   "/search",
   "/about",
   "/faq",
+  "/safety",
   "/terms",
   "/privacy",
   "/cookies",
+  "/accessibility",
 ] as const;
 
 const XML_ESCAPE_PATTERN = /[&<>"']/g;

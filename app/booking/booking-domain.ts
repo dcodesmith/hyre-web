@@ -225,7 +225,13 @@ function determineLegStatus(legStartTime: Date, legEndTime: Date, now: Date) {
   };
 }
 
-export type BookingLegStatusKind = "cancelled" | "active" | "completed" | "upcoming" | "unknown";
+export type BookingLegStatusKind =
+  | "cancelled"
+  | "expired"
+  | "active"
+  | "completed"
+  | "upcoming"
+  | "unknown";
 
 function getLegStatusKind(
   bookingStatus: BookingDetail["status"],
@@ -235,6 +241,10 @@ function getLegStatusKind(
 ): BookingLegStatusKind {
   if (bookingStatus === "CANCELLED") {
     return "cancelled";
+  }
+
+  if (bookingStatus === "EXPIRED") {
+    return "expired";
   }
 
   if (isStarted) {
@@ -254,6 +264,7 @@ function getLegStatusKind(
 
 const LEG_STATUS_TEXT = {
   cancelled: "Cancelled",
+  expired: "Expired",
   active: "Active",
   completed: "Completed",
   upcoming: "Upcoming",
@@ -321,7 +332,7 @@ function createLegView(booking: BookingDetail, leg: BookingDetailLeg, index: num
   return {
     id: leg.id,
     title: `Day ${index + 1} - ${formatTimelineDay(leg.legDate)}`,
-    isStarted,
+    isStarted: statusKind === "active",
     statusKind,
     statusText: LEG_STATUS_TEXT[statusKind],
     pickupTime: formatLegClock(booking.type, leg.legStartTime),
