@@ -47,7 +47,7 @@ export function AccountDeletion() {
       <div className="space-y-5">
         <div className="space-y-1">
           <h3 className="text-sm leading-5 font-semibold text-[#111827]">
-            Delete Tripidly Account?
+            Delete Tripdly Account?
           </h3>
           <p className="text-sm leading-5 text-[#4b5563]">
             Once you delete your account, there is no going back. Your profile and identity data

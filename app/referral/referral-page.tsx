@@ -126,7 +126,7 @@ export function ReferralPage({
           Referral Program
         </h1>
         <p className="text-sm font-medium">
-          <span className="text-neutral-500">New to Tripidly? </span>
+          <span className="text-neutral-500">New to Tripdly? </span>
           <span className="underline underline-offset-2">See how it works</span>
         </p>
       </header>

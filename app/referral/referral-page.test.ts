@@ -44,6 +44,7 @@ describe("ReferralPage", () => {
     expect(markup).not.toContain('href="#referral-invite"');
     expect(markup).toContain('id="referral-share-link"');
     expect(markup).toContain("SHARE VIA:");
+    expect(markup).toContain("New to Tripdly?");
     expect(markup).not.toContain("<table");
   });
 

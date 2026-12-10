@@ -28,7 +28,6 @@ const companyLinks = [
   { to: "/fleet-owner/login", label: "Become a Fleet Owner" },
   { to: "/referrals", label: "Referral Program" },
   { to: "/faq", label: "FAQ" },
-  { to: "/help", label: "Help Center" },
   { to: "/safety", label: "Safety & Security" },
 ] as const;
 

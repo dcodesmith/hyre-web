@@ -13,6 +13,7 @@ import { Button } from "~/components/ui/button";
 
 const LEG_STATUS_CLASS = {
   cancelled: "bg-red-50 text-red-700 border-red-200",
+  expired: "bg-slate-50 text-slate-700 border-slate-200",
   active: "bg-blue-50 text-blue-700 border-blue-200",
   completed: "bg-green-50 text-green-700 border-green-200",
   upcoming: "bg-slate-50 text-slate-700 border-slate-200",

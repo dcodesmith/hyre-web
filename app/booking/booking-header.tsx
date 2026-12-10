@@ -11,6 +11,7 @@ const BOOKING_STATUS_PILL = {
   COMPLETED: { pill: "border-slate-500/20 bg-slate-50 text-slate-700", dot: "bg-slate-500" },
   CANCELLED: { pill: "border-red-600/20 bg-red-50 text-red-700", dot: "bg-red-500" },
   REJECTED: { pill: "border-red-600/20 bg-red-50 text-red-700", dot: "bg-red-500" },
+  EXPIRED: { pill: "border-slate-500/20 bg-slate-50 text-slate-700", dot: "bg-slate-500" },
 } as const satisfies Record<BookingView["status"], { pill: string; dot: string }>;
 
 const PAYMENT_STATUS_PILL = {
@@ -62,7 +63,7 @@ export function BookingHeader({
   const bookingStatus = BOOKING_STATUS_PILL[booking.status];
   const paymentStatus = PAYMENT_STATUS_PILL[booking.paymentStatus];
   const referenceClass =
-    booking.status === "CANCELLED" || booking.status === "REJECTED"
+    booking.status === "CANCELLED" || booking.status === "REJECTED" || booking.status === "EXPIRED"
       ? "text-gray-500"
       : "text-emerald-500";
 

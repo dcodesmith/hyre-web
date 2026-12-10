@@ -16,6 +16,7 @@ import {
   getCurrentUserProfile,
   sendCurrentUserPhoneVerification,
   sendGuestPhoneVerification,
+  updateCurrentUserProfile,
 } from "./users.server";
 
 const profile = {
@@ -57,6 +58,24 @@ describe("current user phone verification client", () => {
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(String(url)).toBe("https://api.example/api/users/me");
     expect(requestInit([url, init]).method).toBe("GET");
+    expect(requestInit([url, init]).headers.get("cookie")).toBe(
+      "better-auth.session_token=session-1",
+    );
+  });
+
+  it("patches marketingConsent alone on the current user profile", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ...profile, marketingConsent: true }));
+
+    const response = await updateCurrentUserProfile({
+      request: signedInRequest("/profile"),
+      body: { marketingConsent: true },
+    });
+
+    expect(response.data.marketingConsent).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://api.example/api/users/me");
+    expect(requestInit([url, init]).method).toBe("PATCH");
+    expect(JSON.parse(requestInit([url, init]).body ?? "")).toEqual({ marketingConsent: true });
     expect(requestInit([url, init]).headers.get("cookie")).toBe(
       "better-auth.session_token=session-1",
     );

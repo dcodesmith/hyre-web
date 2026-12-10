@@ -205,6 +205,19 @@ describe("BookingDomain", () => {
     expect(booking.legs[0]?.statusText).toBe("Cancelled");
   });
 
+  it("marks an expired booking's legs as expired regardless of the clock", () => {
+    const expired = { ...baseBooking, status: "EXPIRED" as const };
+    const before = BookingDomain(expired, new Date("2026-07-02T06:00:00.000Z"));
+    const during = BookingDomain(expired, now);
+    const after = BookingDomain(expired, new Date("2026-07-03T00:00:00.000Z"));
+
+    for (const view of [before, during, after]) {
+      expect(view.legs[0]?.statusKind).toBe("expired");
+      expect(view.legs[0]?.statusText).toBe("Expired");
+      expect(view.legs[0]?.isStarted).toBe(false);
+    }
+  });
+
   it("derives leg status from the supplied clock", () => {
     expect(
       BookingDomain(baseBooking, new Date("2026-07-02T06:00:00.000Z")).legs[0]?.statusKind,

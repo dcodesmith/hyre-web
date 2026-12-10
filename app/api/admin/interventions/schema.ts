@@ -10,7 +10,7 @@ export const interventionKindSchema = z.enum([
 export const verificationInterventionSchema = z.object({
   id: z.uuid(),
   kind: interventionKindSchema,
-  status: z.enum(["OPEN", "AUTO_RESOLVED", "APPROVED", "REJECTED"]),
+  status: z.enum(["OPEN", "AUTO_RESOLVED", "APPROVED", "REJECTED", "RETAKE_REQUESTED"]),
   applicantName: z.string(),
   licenseLast4: z.string().nullable(),
   hasSelfie: z.boolean(),

@@ -6,10 +6,18 @@ import {
   remainingSitemapPages,
   SITEMAP_MAX_PAGES,
   SITEMAP_SEARCH_PAGE_SIZE,
+  SITEMAP_STATIC_PATHS,
   sitemapLoc,
   sitemapSearchParams,
   uniqueSitemapCars,
 } from "./sitemap";
+
+describe("SITEMAP_STATIC_PATHS", () => {
+  it("includes safety and accessibility alongside core static pages", () => {
+    expect(SITEMAP_STATIC_PATHS).toContain("/safety");
+    expect(SITEMAP_STATIC_PATHS).toContain("/accessibility");
+  });
+});
 
 describe("remainingSitemapPages", () => {
   it("returns no extra pages for an empty or single-page result", () => {

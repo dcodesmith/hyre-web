@@ -79,6 +79,16 @@ describe("verification intervention schema", () => {
     expect(parsed.items[3]).not.toHaveProperty("retryAttempt");
   });
 
+  it("accepts RETAKE_REQUESTED interventions", () => {
+    const parsed = verificationInterventionsSchema.parse({
+      ...queue,
+      items: [{ ...queue.items[3], status: "RETAKE_REQUESTED" }],
+      meta: { ...queue.meta, total: 1 },
+    });
+
+    expect(parsed.items[0]?.status).toBe("RETAKE_REQUESTED");
+  });
+
   it("rejects a queue item that is missing the public contract", () => {
     const { licenseLast4: _licenseLast4, ...incomplete } = queue.items[0] ?? {};
 

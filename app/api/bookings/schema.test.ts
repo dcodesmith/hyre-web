@@ -76,6 +76,13 @@ describe("bookingsByStatusSchema", () => {
     ).toBe(false);
   });
 
+  it("accepts EXPIRED bookings grouped under EXPIRED", () => {
+    const expired = { ...listItem, status: "EXPIRED" };
+    const parsed = bookingsByStatusSchema.parse({ EXPIRED: [expired] });
+
+    expect(parsed.EXPIRED?.[0]?.status).toBe("EXPIRED");
+  });
+
   it("rejects a row whose status does not match its group", () => {
     expect(bookingsByStatusSchema.safeParse({ COMPLETED: [listItem] }).success).toBe(false);
   });
@@ -251,6 +258,37 @@ describe("bookingDetailSchema", () => {
     expect(parsed.data.booking.currency).toBeUndefined();
   });
 
+  it("accepts EXPIRED status on booking detail", () => {
+    const parsed = bookingDetailSchema.safeParse({
+      id: "018f47a2-7b3c-7d4e-8f90-123456789401",
+      userId: "018f47a2-7b3c-7d4e-8f90-123456789451",
+      bookingReference: "TD-1001",
+      status: "EXPIRED",
+      paymentStatus: "UNPAID",
+      type: "DAY",
+      startDate: "2026-07-02T08:00:00.000Z",
+      endDate: "2026-07-02T20:00:00.000Z",
+      pickupLocation: "Ikeja",
+      returnLocation: "Marina",
+      totalAmount: 150_000,
+      addons: [],
+      car: { make: "Lexus", model: "UX F-Sport", year: 2019 },
+      chauffeur: null,
+      flight: null,
+      legs: [],
+      canEdit: false,
+      canCancel: false,
+      modificationCutoffAt: "2026-07-01T20:00:00.000Z",
+    });
+
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) {
+      return;
+    }
+
+    expect(parsed.data.booking.status).toBe("EXPIRED");
+  });
+
   it("coerces numeric strings and rejects values that Number() would turn into 0", () => {
     const payload = {
       id: "018f47a2-7b3c-7d4e-8f90-123456789401",
@@ -340,6 +378,10 @@ describe("guest booking access schemas", () => {
     ).toEqual({
       message: "If those booking details match, we sent an access link.",
     });
+  });
+
+  it("accepts EXPIRED status on guest booking detail", () => {
+    expect(guestBookingDetailSchema.parse({ ...detail, status: "EXPIRED" }).status).toBe("EXPIRED");
   });
 
   it("requires the API's 32-byte base64url token shape", () => {

@@ -271,4 +271,57 @@ describe("fleet-owner onboarding BFF", () => {
     }
     expect(init.body.get("selfie")).toBe(selfie);
   });
+
+  it("uses a 30s timeout for multipart onboarding uploads", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const uploads = [
+        () => {
+          const formData = new FormData();
+          formData.set("isOwnerDriver", "true");
+          return saveFleetOwnerDrivingCredentials({
+            request,
+            idempotencyKey: "driving-timeout",
+            formData,
+          });
+        },
+        () =>
+          replaceFleetOwnerDriverLicense({
+            request,
+            file: new File(["%PDF-1.4 licence"], "license.pdf", { type: "application/pdf" }),
+          }),
+        () =>
+          replaceFleetOwnerSelfie({
+            request,
+            selfie: new File(["selfie"], "selfie.jpg", { type: "image/jpeg" }),
+            idempotencyKey: "selfie-timeout",
+          }),
+      ];
+
+      for (const upload of uploads) {
+        let capturedSignal: AbortSignal | undefined;
+        fetchMock.mockImplementationOnce(
+          (_url: unknown, init?: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              capturedSignal = init?.signal ?? undefined;
+              init?.signal?.addEventListener("abort", () => {
+                reject(new DOMException("Aborted", "AbortError"));
+              });
+            }),
+        );
+
+        const settled = upload().catch((error: unknown) => error);
+
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(capturedSignal?.aborted).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(capturedSignal?.aborted).toBe(true);
+        await expect(settled).resolves.toMatchObject({ kind: "timeout" });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
