@@ -160,7 +160,7 @@ export function applyResponsePolicy(
     url.pathname.endsWith(".data") ||
     url.searchParams.has("_routes") ||
     request.headers.get("sec-fetch-dest") === "empty";
-  const allowsCamera = isCameraAllowedPath(pathname);
+  const allowsCamera = isCameraAllowedPath(url.pathname);
   const hasSensitiveState =
     Boolean(request.headers.get("cookie")) ||
     Boolean(request.headers.get("authorization")) ||

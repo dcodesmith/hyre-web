@@ -120,6 +120,12 @@ describe("applyResponsePolicy", () => {
     expect(permissionsPolicy("/fleet-owner/onboarding/extra")).toBe(
       "camera=(), geolocation=(), microphone=()",
     );
+    expect(permissionsPolicy("/chauffeur/onboarding.data.data")).toBe(
+      "camera=(), geolocation=(), microphone=()",
+    );
+    expect(permissionsPolicy("/fleet-owner/onboarding.data.data")).toBe(
+      "camera=(), geolocation=(), microphone=()",
+    );
   });
 
   it("adds security, request ID, timing, and preview noindex headers", () => {
