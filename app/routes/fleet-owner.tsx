@@ -1,6 +1,6 @@
 import {
   Outlet,
-  redirect,
+  redirectDocument,
   type ShouldRevalidateFunctionArgs,
   useLocation,
   useNavigation,
@@ -42,10 +42,10 @@ export function loader({ context, url }: Route.LoaderArgs) {
   const isOnboarding = url.pathname === "/fleet-owner/onboarding";
 
   if (value.onboarding.status !== "VERIFIED" && !isOnboarding) {
-    throw redirect("/fleet-owner/onboarding");
+    throw redirectDocument("/fleet-owner/onboarding");
   }
   if (value.onboarding.status === "VERIFIED" && isOnboarding) {
-    throw redirect("/fleet-owner");
+    throw redirectDocument("/fleet-owner");
   }
 
   return value;

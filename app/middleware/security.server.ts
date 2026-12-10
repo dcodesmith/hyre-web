@@ -127,6 +127,11 @@ export function validateMutationOrigin(request: Request, parsedUrl?: URL): Respo
   );
 }
 
+export function isCameraAllowedPath(pathname: string): boolean {
+  const normalized = normalizeDataPathname(pathname);
+  return normalized === "/chauffeur/onboarding" || normalized === "/fleet-owner/onboarding";
+}
+
 export function applyResponsePolicy(
   request: Request,
   response: Response,
@@ -155,7 +160,7 @@ export function applyResponsePolicy(
     url.pathname.endsWith(".data") ||
     url.searchParams.has("_routes") ||
     request.headers.get("sec-fetch-dest") === "empty";
-  const allowsCamera = pathname === "/chauffeur/onboarding";
+  const allowsCamera = isCameraAllowedPath(url.pathname);
   const hasSensitiveState =
     Boolean(request.headers.get("cookie")) ||
     Boolean(request.headers.get("authorization")) ||

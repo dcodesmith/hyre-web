@@ -89,6 +89,7 @@ describe("fleet-owner route middleware", () => {
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(302);
     expect((result as Response).headers.get("location")).toBe("/fleet-owner/onboarding");
+    expect((result as Response).headers.get("x-remix-reload-document")).toBe("true");
     expect(requireFleetOwner).toHaveBeenCalledOnce();
     expect(getFleetOwnerOnboarding).toHaveBeenCalledOnce();
   });
@@ -121,6 +122,7 @@ describe("fleet-owner route middleware", () => {
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(302);
     expect((result as Response).headers.get("location")).toBe("/fleet-owner");
+    expect((result as Response).headers.get("x-remix-reload-document")).toBe("true");
   });
 
   it("does not reload the session for same-page table URL state changes", () => {

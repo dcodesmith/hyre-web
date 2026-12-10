@@ -91,7 +91,7 @@ describe("validateMutationOrigin", () => {
 });
 
 describe("applyResponsePolicy", () => {
-  it("allows the camera only on the chauffeur onboarding route", () => {
+  it("allows the camera only on the chauffeur and fleet-owner onboarding routes", () => {
     const permissionsPolicy = (path: string) =>
       applyResponsePolicy(new Request(`https://hyre.example${path}`), new Response(null), {
         environment: "production",
@@ -104,11 +104,26 @@ describe("applyResponsePolicy", () => {
     expect(permissionsPolicy("/chauffeur/onboarding.data")).toBe(
       "camera=(self), geolocation=(), microphone=()",
     );
+    expect(permissionsPolicy("/fleet-owner/onboarding")).toBe(
+      "camera=(self), geolocation=(), microphone=()",
+    );
+    expect(permissionsPolicy("/fleet-owner/onboarding.data")).toBe(
+      "camera=(self), geolocation=(), microphone=()",
+    );
     expect(permissionsPolicy("/")).toBe("camera=(), geolocation=(), microphone=()");
     expect(permissionsPolicy("/admin/interventions")).toBe(
       "camera=(), geolocation=(), microphone=()",
     );
     expect(permissionsPolicy("/chauffeur/onboarding/extra")).toBe(
+      "camera=(), geolocation=(), microphone=()",
+    );
+    expect(permissionsPolicy("/fleet-owner/onboarding/extra")).toBe(
+      "camera=(), geolocation=(), microphone=()",
+    );
+    expect(permissionsPolicy("/chauffeur/onboarding.data.data")).toBe(
+      "camera=(), geolocation=(), microphone=()",
+    );
+    expect(permissionsPolicy("/fleet-owner/onboarding.data.data")).toBe(
       "camera=(), geolocation=(), microphone=()",
     );
   });

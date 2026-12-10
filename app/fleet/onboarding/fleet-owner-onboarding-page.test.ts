@@ -5,8 +5,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const revalidateInterval = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router", () => ({
-  Form: ({ children, ...props }: { children?: ReactNode }) =>
-    createElement("form", props, children),
+  Form: ({
+    children,
+    reloadDocument,
+    ...props
+  }: {
+    children?: ReactNode;
+    reloadDocument?: boolean;
+  }) =>
+    createElement(
+      "form",
+      { ...props, ...(reloadDocument ? { "data-reload-document": "true" } : {}) },
+      children,
+    ),
   useNavigation: () => ({ state: "idle" }),
 }));
 vi.mock("~/hooks/use-revalidate-interval", () => ({
@@ -163,6 +174,13 @@ function renderOwner(onboarding: FleetOwnerOnboarding) {
 describe("fleet owner selfie review screens", () => {
   beforeEach(() => {
     revalidateInterval.mockClear();
+  });
+
+  it("reloads the document when signing out from fleet-owner onboarding", () => {
+    const markup = renderOwner(reviewingOwner);
+
+    expect(markup).toContain('action="/fleet-owner/logout"');
+    expect(markup).toContain('data-reload-document="true"');
   });
 
   it("polls while staff are reviewing the account", () => {
